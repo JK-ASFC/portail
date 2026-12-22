@@ -121,6 +121,35 @@ function leone() {
   return g;
 }
 
+function burgerQuiz() {
+  const g = new THREE.Group();
+  const h = semis(31);
+  const flacon = (x, z, couleur, t) => {
+    const m = mat(couleur);
+    const corps = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.1, 4, 24).translate(0, 2, 0), m);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.72, 1.7, 20).translate(0, 4.95, 0), m);
+    const f = new THREE.Group();
+    f.add(corps, col);
+    f.children.forEach((c) => { c.castShadow = true; });
+    f.position.set(x, 0, z);
+    f.scale.setScalar(t);
+    g.add(f);
+  };
+  flacon(6.6, -3, '#e8372c', 1.35);
+  flacon(9.6, -4.6, '#ffcc2e', 1.15);
+  flacon(12.4, -7, '#e8372c', 1);
+  flacon(-8.4, -9, '#0f7a50', 1.2);
+  flacon(-11.6, -11, '#0f7a50', 1.6);
+  // Frites debout, comme une palissade.
+  const frites = [];
+  for (let i = 0; i < 34; i++) {
+    const x = -15 + i * 0.95;
+    frites.push({ p: [x, 0, -15 - h() * 2], s: [0.6, 3.5 + h() * 4.5, 0.6], ry: h() * 0.6, c: x < 1 ? '#107d52' : '#ffc94d' });
+  }
+  g.add(instances(cube, mat('#ffffff'), frites));
+  return g;
+}
+
 function loupGarou() {
   const g = new THREE.Group();
   const h = semis(5);
@@ -164,4 +193,4 @@ function loupGarou() {
   return g;
 }
 
-export const DECORS = { netwiki, anigame, leone, 'loup-garou': loupGarou };
+export const DECORS = { netwiki, anigame, leone, 'burger-quiz': burgerQuiz, 'loup-garou': loupGarou };

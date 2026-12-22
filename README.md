@@ -1,6 +1,6 @@
 # Portail
 
-Le portail des applis web de JK-ASFC : quatre portes en 3D, une par appli, à traverser en faisant défiler la page.
+Le portail des applis web de JK-ASFC : cinq portes en 3D, une par appli, à traverser en faisant défiler la page.
 
 **Adresse prévue :** https://jk-asfc.github.io/portail/
 
@@ -9,6 +9,7 @@ Le portail des applis web de JK-ASFC : quatre portes en 3D, une par appli, à tr
 | NetWiki | https://jk-asfc.github.io/netwiki/ | [netwiki](https://github.com/JK-ASFC/netwiki) |
 | AniGame | https://jk-asfc.github.io/anigame/ | [anigame](https://github.com/JK-ASFC/anigame) |
 | LEONE | https://jk-asfc.github.io/portfolio/ | [portfolio](https://github.com/JK-ASFC/portfolio) |
+| Burger Quiz | https://jk-asfc.github.io/burger-quiz/ | [burger-quiz](https://github.com/JK-ASFC/burger-quiz) |
 | Loup Garou | https://jk-asfc.github.io/loup-garou/ | [loup-garou](https://github.com/JK-ASFC/loup-garou) |
 
 ## Lancer en local
@@ -27,7 +28,7 @@ Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, ch
 1. Une capture dans `public/apercus/<id>.webp`, aux proportions de l'ouverture de la porte.
 2. Une entrée dans `MONDES` (`src/mondes.js`) : couleurs et position.
 3. Une silhouette dans `FORMES` (`src/portes.js`) et un décor dans `DECORS` (`src/decors.js`).
-4. Dans `index.html` : le lien du menu, la `<section class="app">` et la ligne de la liste finale, dans le même ordre que `MONDES`. Adapter aussi le titre « Quatre portes, quatre applis ».
+4. Dans `index.html` : le lien du menu, la `<section class="app">` et la ligne de la liste finale, dans le même ordre que `MONDES`. Adapter aussi le titre « Cinq portes, cinq applis ».
 5. Dans `src/style.css` : la largeur du titre et les couleurs de la version sans 3D (`[data-monde='<id>']`).
 
 ## Sans 3D

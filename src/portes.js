@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Chaque porte a sa silhouette : une baie réseau, une rosace de kermesse,
-// une arche de résidence et une ogive.
+// une arche de résidence, un burger et une ogive.
 const PROF = 1.5;
 
 function rectArrondi(chemin, x, y, w, h, r) {
@@ -33,6 +33,40 @@ function enU(dehors, dedans) {
   return { cadre: new THREE.Shape([...dehors, ...[...dedans].reverse()]), ecran: new THREE.Shape(dedans) };
 }
 
+// Salade, fromage, steak et graines de sésame, posés sur le pain.
+function garnirBurger() {
+  const g = new THREE.Group();
+  const couche = (couleur, y, h, onde, nb, avance = 0) => {
+    const haut = [];
+    const bas = [];
+    for (let i = 0; i <= 90; i++) {
+      const x = -4.55 + (9.1 * i) / 90;
+      haut.push(new THREE.Vector2(x, y + h));
+      bas.push(new THREE.Vector2(x, y - Math.abs(Math.sin((i / 90) * Math.PI * nb)) * onde));
+    }
+    const geo = new THREE.ExtrudeGeometry(new THREE.Shape([...haut, ...bas.reverse()]), { depth: 0.28, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 });
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.6 }));
+    m.position.z = PROF / 2 + avance;
+    m.castShadow = true;
+    g.add(m);
+  };
+  couche('#7ed957', 5.55, 0.2, 0.3, 13);
+  couche('#e23b2e', 5.85, 0.16, 0, 1);
+  couche('#6b3420', 0.68, 0.26, 0, 1);
+  couche('#ffd23f', 0.5, 0.1, 0.3, 5, 0.1);
+  const graines = [[-2.3, 6.55], [-1.2, 7.05], [-0.3, 6.5], [0.7, 7.1], [1.5, 6.5], [2.5, 6.7], [-3.1, 6.3], [3.2, 6.3]];
+  const graine = new THREE.SphereGeometry(0.15, 10, 8);
+  const blanc = new THREE.MeshLambertMaterial({ color: '#fff0c9' });
+  graines.forEach(([x, y], i) => {
+    const m = new THREE.Mesh(graine, blanc);
+    m.position.set(x, y, PROF / 2 + 0.06);
+    m.scale.set(0.75, 1.25, 0.5);
+    m.rotation.z = (i % 3) - 1;
+    g.add(m);
+  });
+  return g;
+}
+
 const FORMES = {
   netwiki() {
     const cadre = rectArrondi(new THREE.Shape(), -4.3, 0.15, 8.6, 6.1, 0.35);
@@ -53,6 +87,16 @@ const FORMES = {
       [v(2.9, 0), ...arc(0, 3.7, 2.9, 0, Math.PI), v(-2.9, 0)],
     );
     return { ...f, l: 7, h: 7.2 };
+  },
+  'burger-quiz'() {
+    const v = (x, y) => new THREE.Vector2(x, y);
+    const dome = Array.from({ length: 41 }, (_, i) => {
+      const a = (i / 40) * Math.PI;
+      return v(Math.cos(a) * 4.3, 5.5 + Math.sin(a) ** 0.8 * 2.2);
+    });
+    const cadre = new THREE.Shape([v(4.3, 1.1), ...dome, v(-4.3, 1.1), ...arc(-3.2, 1.1, 1.1, Math.PI, Math.PI * 1.5, 10), ...arc(3.2, 1.1, 1.1, -Math.PI / 2, 0, 10)]);
+    cadre.holes.push(rectArrondi(new THREE.Path(), -3.45, 1, 6.9, 4.6, 0.15));
+    return { cadre, ecran: rectArrondi(new THREE.Shape(), -3.45, 1, 6.9, 4.6, 0.15), l: 8.8, h: 7.7, garnir: garnirBurger };
   },
   'loup-garou'() {
     const v = (x, y) => new THREE.Vector2(x, y);
@@ -100,7 +144,7 @@ const fragment = /* glsl */ `
   }`;
 
 export function creerPorte(monde, image) {
-  const { cadre, ecran, l, h } = FORMES[monde.id]();
+  const { cadre, ecran, l, h, garnir } = FORMES[monde.id]();
   const groupe = new THREE.Group();
 
   const geo = new THREE.ExtrudeGeometry(cadre, { depth: PROF, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 20 });
@@ -108,6 +152,7 @@ export function creerPorte(monde, image) {
   const corps = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: monde.porte, roughness: 0.5 }));
   corps.castShadow = corps.receiveShadow = true;
   groupe.add(corps);
+  if (garnir) corps.add(garnir());
 
   const geoEcran = new THREE.ShapeGeometry(ecran, 24);
   geoEcran.computeBoundingBox();

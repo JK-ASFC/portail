@@ -58,8 +58,7 @@ export async function creerMonde(canvas) {
   const rappel = new THREE.Group();
   portes.forEach((p, i) => {
     const c = new THREE.Group();
-    c.add(new THREE.Mesh(p.userData.corps.geometry, p.userData.corps.material));
-    c.children[0].castShadow = true;
+    c.add(p.userData.corps.clone());
     const s = new THREE.Mesh(p.userData.surface.geometry, p.userData.surface.material.clone());
     s.material.uniforms.image.value = images[i];
     s.position.z = 0.1;
@@ -92,7 +91,7 @@ export async function creerMonde(canvas) {
     MONDES.forEach((m, i) => {
       const { l, h } = portes[i].userData;
       const d = distance(l, h);
-      const cote = i % 2 ? 1 : -1;
+      const cote = m.cote ?? (i % 2 ? 1 : -1);
       const milieu = h * 0.5;
       const t = i + 1;
       trajet
@@ -101,22 +100,28 @@ export async function creerMonde(canvas) {
         .to(cam, { x: m.x + cote * d * 0.12, z: m.z + d * 0.93, duration: 0.36, ease: 'none' }, t + 0.1)
         .to(cam, { x: m.x, y: 3.1, z: m.z - 1.6, vy: 3.1, vz: m.z - 12, dx: 0, dy: 0, duration: 0.26, ease: 'power2.in' }, t + 0.47);
     });
-    const recul = Math.max(18 / ((mobile ? 0.9 : 0.4) * 2 * TAN * ratio), 15 / ((mobile ? 0.42 : 0.7) * 2 * TAN));
+    const colonnes = mobile ? 3 : 2;
+    const rangs = Math.ceil(N / colonnes);
+    const recul = Math.max((colonnes * 9) / ((mobile ? 0.92 : 0.4) * 2 * TAN * ratio), (rangs * 7.6) / ((mobile ? 0.27 : 0.78) * 2 * TAN));
     trajet
       .to(teinte, { fond: PALE.fond, encre: PALE.encre, pres: 80, brume: 300, duration: 0.12, ease: 'none' }, N + 0.66)
-      .set(cam, { x: 0, y: 13, z: FIN_Z + recul + 14, vx: 0, vy: 4.6, vz: FIN_Z }, N + 0.74)
-      .to(cam, { z: FIN_Z + recul, dx: mobile ? 0 : 0.26, dy: mobile ? 0.215 : 0, duration: 0.26, ease: 'power2.out' }, N + 0.74);
+      .set(cam, { x: 0, y: 13, z: FIN_Z + recul + 14, vx: 0, vy: rangs * 3, vz: FIN_Z }, N + 0.74)
+      .to(cam, { z: FIN_Z + recul, dx: mobile ? 0 : 0.26, dy: mobile ? 0.24 : 0, duration: 0.26, ease: 'power2.out' }, N + 0.74);
 
     rappel.children.forEach((c, i) => {
-      const rang = Math.ceil(N / 2) - 1 - Math.floor(i / 2);
-      c.position.set(i % 2 ? 4.4 : -4.4, rang * 5.6, 3 - rang * 12);
+      const rang = rangs - 1 - Math.floor(i / colonnes);
+      const dansRang = rang ? colonnes : N - (rangs - 1) * colonnes;
+      c.position.set(((i % colonnes) - (dansRang - 1) / 2) * 8.9, rang * 5.9, 3 - rang * 10);
     });
   }
 
-  // La finesse baisse d'un cran quand la carte graphique ne suit pas.
+  // Quand les images sont lentes, on essaie une résolution plus basse. Si le rythme
+  // ne change pas, c'est l'écran ou l'économie d'énergie qui le limite, pas le rendu :
+  // on revient à l'image nette et on n'essaie plus.
   let finesse = 1;
-  let lentes = 0;
-  let rapides = 0;
+  let avant = 0;
+  let regle = false;
+  let durees = [];
   let sale = true;
   function resolution() {
     rendu.setPixelRatio(Math.min(devicePixelRatio, etroit() ? 1.75 : 1.5) * finesse);
@@ -124,11 +129,20 @@ export async function creerMonde(canvas) {
     sale = true;
   }
   function surveiller(ms) {
-    if (ms > 200) return; // onglet en pause ou chargement
-    if (ms > 21) lentes++; else rapides++;
-    if (lentes + rapides < 40) return;
-    if (lentes > 24 && finesse > 0.6) { finesse *= 0.82; resolution(); }
-    lentes = rapides = 0;
+    if (regle || ms > 200) return; // onglet en pause ou chargement
+    durees.push(ms);
+    if (durees.length < 45) return;
+    const mediane = durees.sort((a, b) => a - b)[22];
+    durees = [];
+    if (avant && mediane > avant * 0.85) {
+      finesse = Math.min(1, finesse / 0.75);
+      regle = true;
+      resolution();
+    } else if (mediane > 21 && finesse > 0.6) {
+      avant = mediane;
+      finesse *= 0.75;
+      resolution();
+    } else avant = 0;
   }
 
   function taille() {
@@ -197,9 +211,9 @@ export async function creerMonde(canvas) {
       porte.visible = k < 0.8;
       // À l'accueil les portes sont en file serrée, puis elles s'écartent.
       const file = 1 - gsap.parseEase('sine.inOut')(gsap.utils.clamp(0, 1, (etat.u - 0.06) / 0.9));
-      porte.position.x = MONDES[i].x + (i * 6.2 - MONDES[i].x) * file;
-      porte.position.z = MONDES[i].z + (-i * 6.5 - MONDES[i].z) * file;
-      porte.position.y = -9 * (1 - gsap.parseEase('power3.out')(gsap.utils.clamp(0, 1, etat.entree * 1.6 - i * 0.2)));
+      porte.position.x = MONDES[i].x + (i * 5 - MONDES[i].x) * file;
+      porte.position.z = MONDES[i].z + (-i * 6 - MONDES[i].z) * file;
+      porte.position.y = -9 * (1 - gsap.parseEase('power3.out')(gsap.utils.clamp(0, 1, etat.entree * (1 + 0.2 * (N - 1)) - i * 0.2)));
       const proche = camera.position.z - porte.position.z;
       const un = porte.userData.surface.material.uniforms;
       un.temps.value = t;
