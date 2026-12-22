@@ -10,6 +10,8 @@ const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 export async function creerMonde(canvas) {
   const etroit = () => innerWidth <= 800;
+  // Sans la barre de défilement, sinon la 3D se décale par rapport au texte.
+  const large = () => document.documentElement.clientWidth;
   const rendu = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: false, powerPreference: 'high-performance' });
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = THREE.PCFShadowMap;
@@ -80,7 +82,7 @@ export async function creerMonde(canvas) {
 
   function tracer() {
     const mobile = etroit();
-    const ratio = innerWidth / innerHeight;
+    const ratio = large() / innerHeight;
     const distance = (l, h) => Math.max(l / ((mobile ? 0.84 : 0.43) * 2 * TAN * ratio), h / ((mobile ? 0.4 : 0.7) * 2 * TAN));
     const dx = mobile ? 0 : 0.21;
     const dy = mobile ? 0.215 : 0;
@@ -127,7 +129,7 @@ export async function creerMonde(canvas) {
   let sale = true;
   function resolution() {
     rendu.setPixelRatio(Math.min(devicePixelRatio, etroit() ? 1.75 : 1.5) * finesse);
-    rendu.setSize(innerWidth, innerHeight, false);
+    rendu.setSize(large(), innerHeight, false);
     plaques.taille();
     sale = true;
   }
@@ -150,7 +152,7 @@ export async function creerMonde(canvas) {
 
   function taille() {
     resolution();
-    camera.aspect = innerWidth / innerHeight;
+    camera.aspect = large() / innerHeight;
     camera.updateProjectionMatrix();
     tracer();
   }
@@ -213,7 +215,7 @@ export async function creerMonde(canvas) {
       vise.lerp({ x: p.x, y: 3.1, z: p.z - 6 }, etat.plonge);
     }
     camera.lookAt(vise);
-    camera.setViewOffset(innerWidth, innerHeight, -cam.dx * calme * innerWidth, cam.dy * calme * innerHeight, innerWidth, innerHeight);
+    camera.setViewOffset(large(), innerHeight, -cam.dx * calme * large(), cam.dy * calme * innerHeight, large(), innerHeight);
 
     portes.forEach((porte, i) => {
       const k = etat.u - (i + 1);
@@ -272,16 +274,16 @@ export async function creerMonde(canvas) {
   }
 
   taille();
-  let largeur = innerWidth;
+  let largeur = large();
   addEventListener('resize', () => {
     sale = true;
     // Sur téléphone, la barre d'adresse change la hauteur sans arrêt : on garde le trajet.
-    if (innerWidth === largeur && matchMedia('(pointer: coarse)').matches && Math.abs(innerHeight - rendu.domElement.clientHeight) < 1) return;
-    largeur = innerWidth;
+    if (large() === largeur && matchMedia('(pointer: coarse)').matches && Math.abs(innerHeight - rendu.domElement.clientHeight) < 1) return;
+    largeur = large();
     taille();
   });
   addEventListener('pointermove', (e) => {
-    souris.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+    souris.set((e.clientX / large()) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
     if (e.pointerType === 'mouse') gsap.to(etat, { px: souris.x, py: souris.y, duration: 0.9, ease: 'power2.out', overwrite: 'auto' });
   });
 
@@ -308,7 +310,7 @@ export async function creerMonde(canvas) {
     porteVisee(e) {
       const i = active();
       if (i < 0) return null;
-      souris.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+      souris.set((e.clientX / large()) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
       rayon.setFromCamera(souris, camera);
       return rayon.intersectObject(portes[i].userData.surface).length ? MONDES[i].id : null;
     },
