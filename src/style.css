@@ -97,8 +97,15 @@ html:not(.monde) header { position: absolute; }
 .monde .accueil .texte { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
 .monde .app { height: 230svh; padding: 0 var(--marge); }
 .monde .app .panneau { position: sticky; top: 0; height: 100svh; display: flex; align-items: center; padding-top: 4rem; }
-.monde .app .texte { width: min(30rem, 39vw); }
-.monde .app .texte.absent, .monde .texte.absent { visibility: hidden; }
+.monde .app .texte { width: min(33rem, 42vw); }
+.monde .texte.absent { visibility: hidden; }
+/* Les plaques de verre sont dessinées sous ces blocs par plaques.js. */
+.monde nav { padding: 3px; }
+.monde nav a[aria-current] { background: none; color: var(--encre); }
+.monde nav a:hover { background: none; }
+.monde nav a:active { transform: scale(.95); }
+.monde .app .texte, .monde .fin .texte { padding: clamp(1.25rem, 2.2vw, 2.1rem); padding-top: clamp(1.6rem, 2.7vw, 2.6rem); margin-left: calc(-1 * clamp(0rem, 1.5vw, 1.5rem)); }
+.goutte { position: fixed; z-index: 6; top: 0; left: 0; opacity: 0; pointer-events: none; color: #fff; font-weight: 700; text-shadow: 0 1px 6px rgb(10 5 40 / .7); }
 .monde.porte-visee { cursor: pointer; }
 
 @media (max-width: 1000px) {
@@ -121,7 +128,9 @@ html:not(.monde) header { position: absolute; }
   #loup-garou h2 { font-size: 4.25rem; }
   .monde .accueil .texte { justify-content: flex-end; padding-bottom: 2rem; }
   .monde .app .panneau { align-items: flex-end; padding: 0 0 1.25rem; }
-  .monde .app .texte { width: 100%; }
-  .monde .fin { align-items: flex-end; padding-bottom: 2rem; }
-  .monde .fin .texte { width: 100%; }
+  .monde .app .texte, .monde .fin .texte { margin: 0 -.6rem; padding: 1.35rem 1.1rem 1.1rem; }
+  .monde .faits { font-size: .92rem; }
+  .monde .app .texte { width: calc(100% + 1.2rem); }
+  .monde .fin { align-items: flex-end; padding-bottom: 1rem; }
+  .monde .fin .texte { width: calc(100% + 1.2rem); }
 }

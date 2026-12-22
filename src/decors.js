@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Décors en volumes simples, instanciés pour rester légers sur téléphone.
-// À gauche des portes, là où se lit le texte, ils sont ton sur ton avec le fond.
+// À gauche des portes, ils passent derrière la plaque de verre du texte.
 const mat = (color, plus) => new THREE.MeshLambertMaterial({ color, ...plus });
 const lumineux = (color, force = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(Math.min(force, 1.1)) });
 
@@ -37,8 +37,7 @@ function netwiki() {
     const x = cote * (7.6 + (i % 2) * 2.6);
     const z = -3 - i * 2.4;
     const haut = 3 + h() * 5;
-    baies.push({ p: [x, 0, z], s: [2, haut, 1.7], c: cote < 0 ? '#2f35ea' : '#4b55ff' });
-    if (cote < 0) continue;
+    baies.push({ p: [x, 0, z], s: [2, haut, 1.7], c: '#4b55ff' });
     for (let y = 0.5; y < haut - 0.3; y += 0.42) {
       for (let k = 0; k < 4; k++) if (h() > 0.45) voyants.push({ p: [x - 0.66 + k * 0.4, y, z + 0.87], s: [0.24, 0.09, 0.03] });
     }
@@ -69,7 +68,7 @@ function anigame() {
   for (let i = 0; i < 16; i++) {
     const cote = i % 2 ? 1 : -1;
     const r = 0.35 + h() * 0.85;
-    const b = new THREE.Mesh(sphere, cote < 0 ? mat('#ffc21a') : new THREE.MeshStandardMaterial({ color: couleurs[((i - 1) / 2) % 5], roughness: 0.35 }));
+    const b = new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({ color: couleurs[Math.floor(i / 2) % 5], roughness: 0.35 }));
     b.scale.setScalar(r);
     b.position.set(cote * (5 + h() * 7), r, -1.5 - h() * 11);
     b.castShadow = true;
@@ -110,8 +109,7 @@ function leone() {
   const fenetres = [];
   const h = semis(11);
   [[-9, -9, 3.2, 5], [-13.5, -12, 3.6, 8], [7.6, -4, 3, 7.5], [11.4, -7, 3.6, 5.2]].forEach(([x, z, l, haut]) => {
-    tours.push({ p: [x, 0, z], s: [l, haut, 2.6], c: x < 0 ? '#ff8c62' : '#c13a5e' });
-    if (x < 0) return;
+    tours.push({ p: [x, 0, z], s: [l, haut, 2.6], c: '#c13a5e' });
     for (let yy = 0.7; yy < haut - 0.7; yy += 1.05) for (let k = 0; k < 3; k++) {
       if (h() > 0.25) fenetres.push({ p: [x + (k - 1) * l * 0.29, yy, z + 1.31], s: [l * 0.17, 0.58, 0.04] });
     }
@@ -138,13 +136,13 @@ function burgerQuiz() {
   flacon(6.6, -3, '#e8372c', 1.35);
   flacon(9.6, -4.6, '#ffcc2e', 1.15);
   flacon(12.4, -7, '#e8372c', 1);
-  flacon(-8.4, -9, '#0f7a50', 1.2);
-  flacon(-11.6, -11, '#0f7a50', 1.6);
+  flacon(-8.4, -9, '#ffcc2e', 1.2);
+  flacon(-11.6, -11, '#e8372c', 1.6);
   // Frites debout, comme une palissade.
   const frites = [];
   for (let i = 0; i < 34; i++) {
     const x = -15 + i * 0.95;
-    frites.push({ p: [x, 0, -15 - h() * 2], s: [0.6, 3.5 + h() * 4.5, 0.6], ry: h() * 0.6, c: x < 1 ? '#107d52' : '#ffc94d' });
+    frites.push({ p: [x, 0, -15 - h() * 2], s: [0.6, 3.5 + h() * 4.5, 0.6], ry: h() * 0.6, c: '#ffc94d' });
   }
   g.add(instances(cube, mat('#ffffff'), frites));
   return g;
@@ -159,9 +157,9 @@ function loupGarou() {
   [[-6.6, -3.5], [-10, -6], [-13.5, -4], [6.4, -4], [9.6, -7], [12.6, -4.5], [-7.5, -10], [7, -12]].forEach(([x, z]) => {
     const l = 2.1 + h() * 0.9;
     const haut = 1.8 + h() * 1.4;
-    maisons.push({ p: [x, 0, z], s: [l, haut, 2.2], c: x < 0 ? '#231850' : '#3b2a78' });
-    toits.push({ p: [x, haut, z], s: [l * 0.82, 1.5 + h(), 1.75], c: x < 0 ? '#291b58' : '#58347f' });
-    for (const k of [-1, 1]) if (h() > 0.2 && x > 0) fenetres.push({ p: [x + k * l * 0.22, haut * 0.42, z + 1.11], s: [0.4, 0.58, 0.04] });
+    maisons.push({ p: [x, 0, z], s: [l, haut, 2.2], c: '#3b2a78' });
+    toits.push({ p: [x, haut, z], s: [l * 0.82, 1.5 + h(), 1.75], c: '#58347f' });
+    for (const k of [-1, 1]) if (h() > 0.2) fenetres.push({ p: [x + k * l * 0.22, haut * 0.42, z + 1.11], s: [0.4, 0.58, 0.04] });
   });
   g.add(instances(cube, mat('#ffffff'), maisons));
   g.add(instances(new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), mat('#ffffff'), toits));

@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { FIN_Z, MONDES, PALE } from './mondes.js';
 import { creerPorte } from './portes.js';
 import { DECORS } from './decors.js';
+import { creerPlaques } from './plaques.js';
 
 const FOV = 38;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -18,6 +19,7 @@ export async function creerMonde(canvas) {
   scene.background = new THREE.Color(PALE.fond);
   scene.fog = new THREE.Fog(PALE.fond, 16, 80);
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 160);
+  const plaques = creerPlaques(rendu);
 
   scene.add(new THREE.HemisphereLight('#ffffff', '#b9b4e6', 2.1));
   const soleil = new THREE.DirectionalLight('#ffffff', 2.2);
@@ -126,6 +128,7 @@ export async function creerMonde(canvas) {
   function resolution() {
     rendu.setPixelRatio(Math.min(devicePixelRatio, etroit() ? 1.75 : 1.5) * finesse);
     rendu.setSize(innerWidth, innerHeight, false);
+    plaques.taille();
     sale = true;
   }
   function surveiller(ms) {
@@ -170,14 +173,20 @@ export async function creerMonde(canvas) {
   let signature = '';
   let dernier = 0;
   let ombres = '';
+  let geste = 0;
+  const couleurVerre = new THREE.Color();
+  const couleurTexte = new THREE.Color();
   function image(t, dt, ms) {
     etat.u += (etat.cible - etat.u) * (1 - Math.exp(-dt * 7));
     if (Math.abs(etat.cible - etat.u) < 0.0002) etat.u = etat.cible;
     const balles = decors.some((d) => d.visible && d.userData.animer);
+    // Les gouttes de l'accueil s'endorment après quinze secondes sans geste.
+    const vivant = balles || (etat.u < 0.42 && t - geste < 15);
     const s = [etat.u, etat.cible, etat.plonge, etat.entree, etat.px.toFixed(3), etat.py.toFixed(3), souris.x, souris.y].join();
-    const bouge = s !== signature || sale || ondeActive;
+    const bouge = s !== signature || sale || ondeActive || plaques.etat.sale;
+    if (s !== signature) geste = t;
     signature = s;
-    if (!bouge && !(balles && t - dernier > 0.03)) { enchaine = false; return; }
+    if (!bouge && !(vivant && t - dernier > 0.03)) { enchaine = false; return; }
     if (bouge && enchaine) surveiller(ms);
     enchaine = bouge;
     dernier = t;
@@ -227,6 +236,7 @@ export async function creerMonde(canvas) {
       if (d.userData.rond) d.userData.rond.scale.y = 1 / d.scale.y;
       if (d.visible) d.userData.animer?.(t);
     });
+    const chocs = portes.map((p) => p.userData.surface.material.uniforms.choc.value);
     rappel.visible = etat.u > N + 0.7;
 
     // Les ombres ne sont recalculées que si un objet a bougé.
@@ -251,7 +261,14 @@ export async function creerMonde(canvas) {
       ondeActive = un.onde.value > 0.01;
     } else ondeActive = false;
     document.documentElement.classList.toggle('porte-visee', touche);
+    plaques.survoler(touche);
     rendu.render(scene, camera);
+    plaques.afficher({
+      u: etat.u, t, px: etat.px, py: etat.py, leger: finesse < 0.8 && regle,
+      choc: Math.max(etat.plonge, ...chocs),
+      fond: couleurVerre.set(teinte.fond).convertLinearToSRGB(),
+      encre: couleurTexte.set(teinte.encre).convertLinearToSRGB(),
+    });
   }
 
   taille();
@@ -269,6 +286,7 @@ export async function creerMonde(canvas) {
   });
 
   await rendu.compileAsync(scene, camera);
+  await plaques.preparer();
   // Tout préparer avant la première image, pour éviter les à-coups pendant le défilement.
   images.forEach((t) => rendu.initTexture(t));
   const coupes = [];
@@ -281,6 +299,7 @@ export async function creerMonde(canvas) {
     aller: (u) => { etat.cible = u; },
     poser: (u) => { etat.cible = etat.u = u; },
     lire: () => etat.u,
+    marquer: plaques.viser,
     demarrer() {
       gsap.ticker.add((t, ms) => image(t, Math.min(ms / 1000, 0.05), ms));
       gsap.to(etat, { entree: 1, duration: 1.5, ease: 'none' });
