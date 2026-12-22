@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { BloomEffect, ChromaticAberrationEffect, EffectComposer, EffectPass, RenderPass } from 'postprocessing';
 import { FIN_Z, MONDES, PALE } from './mondes.js';
 import { creerPorte } from './portes.js';
 import { DECORS } from './decors.js';
@@ -10,9 +9,10 @@ const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
 export async function creerMonde(canvas) {
   const etroit = () => innerWidth <= 800;
-  const rendu = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  const rendu = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: false, powerPreference: 'high-performance' });
   rendu.shadowMap.enabled = true;
   rendu.shadowMap.type = THREE.PCFShadowMap;
+  rendu.shadowMap.autoUpdate = false;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(PALE.fond);
@@ -69,12 +69,6 @@ export async function creerMonde(canvas) {
   rappel.position.z = FIN_Z;
   scene.add(rappel);
 
-  const bloom = new BloomEffect({ intensity: 0.7, luminanceThreshold: 1, luminanceSmoothing: 0.15, mipmapBlur: true });
-  const aberration = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.15 });
-  const compo = new EffectComposer(rendu, { multisampling: 4, frameBufferType: THREE.HalfFloatType });
-  compo.addPass(new RenderPass(scene, camera));
-  compo.addPass(new EffectPass(camera, bloom, aberration));
-
   // Trajet de la caméra. Le temps de la timeline suit les sections :
   // 0 l'accueil, puis une unité par porte, et N + 1 la fin.
   const N = MONDES.length;
@@ -90,7 +84,7 @@ export async function creerMonde(canvas) {
     const dx = mobile ? 0 : 0.21;
     const dy = mobile ? 0.215 : 0;
 
-    Object.assign(cam, { x: -7, y: 7.5, z: Math.max(26, 26 * (mobile ? 1.05 : 1.85) / ratio), vx: mobile ? 6 : 5, vy: 3.4, vz: -8, dx: mobile ? 0 : 0.265, dy: mobile ? 0.2 : 0 });
+    Object.assign(cam, { x: -7, y: 7.5, z: Math.max(26, mobile ? 27.3 / ratio : 30 * (1.6 / ratio) ** 1.7), vx: mobile ? 6 : 5, vy: 3.4, vz: -8, dx: mobile ? 0 : 0.265, dy: mobile ? 0.2 : 0 });
     Object.assign(teinte, { fond: PALE.fond, encre: PALE.encre, pres: cam.z + 8, brume: cam.z + 110 });
 
     trajet?.kill();
@@ -119,10 +113,26 @@ export async function creerMonde(canvas) {
     });
   }
 
+  // La finesse baisse d'un cran quand la carte graphique ne suit pas.
+  let finesse = 1;
+  let lentes = 0;
+  let rapides = 0;
+  let sale = true;
+  function resolution() {
+    rendu.setPixelRatio(Math.min(devicePixelRatio, etroit() ? 1.75 : 1.5) * finesse);
+    rendu.setSize(innerWidth, innerHeight, false);
+    sale = true;
+  }
+  function surveiller(ms) {
+    if (ms > 200) return; // onglet en pause ou chargement
+    if (ms > 21) lentes++; else rapides++;
+    if (lentes + rapides < 40) return;
+    if (lentes > 24 && finesse > 0.6) { finesse *= 0.82; resolution(); }
+    lentes = rapides = 0;
+  }
+
   function taille() {
-    const dpr = Math.min(devicePixelRatio, etroit() ? 2 : 1.75);
-    rendu.setPixelRatio(dpr);
-    compo.setSize(innerWidth, innerHeight);
+    resolution();
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     tracer();
@@ -133,6 +143,8 @@ export async function creerMonde(canvas) {
   const souris = new THREE.Vector2(9, 9);
   const racine = document.documentElement.style;
   let couleur = '';
+  let enchaine = false;
+  let ondeActive = false;
 
   // Numéro de la porte devant laquelle se trouve la caméra, ou -1.
   const active = () => {
@@ -140,10 +152,22 @@ export async function creerMonde(canvas) {
     return i >= 0 && i < N && etat.u - i - 1 < 0.6 ? i : -1;
   };
 
-  function image(t, dt) {
-    const avant = etat.u;
+  // Rien n'est redessiné tant que rien ne bouge.
+  let signature = '';
+  let dernier = 0;
+  let ombres = '';
+  function image(t, dt, ms) {
     etat.u += (etat.cible - etat.u) * (1 - Math.exp(-dt * 7));
     if (Math.abs(etat.cible - etat.u) < 0.0002) etat.u = etat.cible;
+    const balles = decors.some((d) => d.visible && d.userData.animer);
+    const s = [etat.u, etat.cible, etat.plonge, etat.entree, etat.px.toFixed(3), etat.py.toFixed(3), souris.x, souris.y].join();
+    const bouge = s !== signature || sale || ondeActive;
+    signature = s;
+    if (!bouge && !(balles && t - dernier > 0.03)) { enchaine = false; return; }
+    if (bouge && enchaine) surveiller(ms);
+    enchaine = bouge;
+    dernier = t;
+    sale = false;
     trajet.time(etat.u);
 
     // Les couleurs calculées servent aussi au texte et au bouton.
@@ -191,11 +215,14 @@ export async function creerMonde(canvas) {
     });
     rappel.visible = etat.u > N + 0.7;
 
-    soleil.target.position.set(cam.vx, 0, Math.min(cam.vz, camera.position.z - 6));
+    // Les ombres ne sont recalculées que si un objet a bougé.
+    const n = Math.floor(etat.u + 0.28);
+    if (n > N) soleil.target.position.set(0, 0, FIN_Z);
+    else if (n < 1) soleil.target.position.set(8, 0, -9);
+    else soleil.target.position.set(MONDES[n - 1].x, 0, MONDES[n - 1].z - 5);
     soleil.position.copy(soleil.target.position).add({ x: -9, y: 17, z: 14 });
-
-    const vitesse = Math.min(1, Math.abs(etat.u - avant) / Math.max(dt, 0.001) / 2.5) + etat.plonge;
-    aberration.offset.setScalar(vitesse * 0.004);
+    const o = [n, etat.entree, Math.min(etat.u, 1), ...decors.map((d) => d.visible && d.scale.y)].join();
+    if (o !== ombres || balles) { ombres = o; rendu.shadowMap.needsUpdate = true; }
 
     // Survol de l'aperçu
     const i = active();
@@ -207,14 +234,16 @@ export async function creerMonde(canvas) {
       if (h) un.pointeur.value.lerp(h.uv, 0.25);
       un.onde.value += ((h ? 1 : 0) - un.onde.value) * 0.08;
       touche = !!h;
-    }
+      ondeActive = un.onde.value > 0.01;
+    } else ondeActive = false;
     document.documentElement.classList.toggle('porte-visee', touche);
-    compo.render(dt);
+    rendu.render(scene, camera);
   }
 
   taille();
   let largeur = innerWidth;
   addEventListener('resize', () => {
+    sale = true;
     // Sur téléphone, la barre d'adresse change la hauteur sans arrêt : on garde le trajet.
     if (innerWidth === largeur && matchMedia('(pointer: coarse)').matches && Math.abs(innerHeight - rendu.domElement.clientHeight) < 1) return;
     largeur = innerWidth;
@@ -226,13 +255,20 @@ export async function creerMonde(canvas) {
   });
 
   await rendu.compileAsync(scene, camera);
+  // Tout préparer avant la première image, pour éviter les à-coups pendant le défilement.
+  images.forEach((t) => rendu.initTexture(t));
+  const coupes = [];
+  scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; coupes.push(o); } });
+  rendu.shadowMap.needsUpdate = true;
+  rendu.render(scene, camera);
+  coupes.forEach((o) => { o.frustumCulled = true; });
 
   return {
     aller: (u) => { etat.cible = u; },
     poser: (u) => { etat.cible = etat.u = u; },
     lire: () => etat.u,
     demarrer() {
-      gsap.ticker.add((t, ms) => image(t, Math.min(ms / 1000, 0.05)));
+      gsap.ticker.add((t, ms) => image(t, Math.min(ms / 1000, 0.05), ms));
       gsap.to(etat, { entree: 1, duration: 1.5, ease: 'none' });
     },
     // Porte sous le pointeur au moment du clic.

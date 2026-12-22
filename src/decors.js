@@ -2,8 +2,8 @@ import * as THREE from 'three';
 
 // Décors en volumes simples, instanciés pour rester légers sur téléphone.
 // À gauche des portes, là où se lit le texte, ils sont ton sur ton avec le fond.
-const mat = (color, plus) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...plus });
-const lumineux = (color, force = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(force) });
+const mat = (color, plus) => new THREE.MeshLambertMaterial({ color, ...plus });
+const lumineux = (color, force = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(Math.min(force, 1.1)) });
 
 function semis(graine) {
   let s = graine;
@@ -69,7 +69,7 @@ function anigame() {
   for (let i = 0; i < 16; i++) {
     const cote = i % 2 ? 1 : -1;
     const r = 0.35 + h() * 0.85;
-    const b = new THREE.Mesh(sphere, mat(cote < 0 ? '#ffc21a' : couleurs[((i - 1) / 2) % 5], { roughness: cote < 0 ? 0.9 : 0.35 }));
+    const b = new THREE.Mesh(sphere, cote < 0 ? mat('#ffc21a') : new THREE.MeshStandardMaterial({ color: couleurs[((i - 1) / 2) % 5], roughness: 0.35 }));
     b.scale.setScalar(r);
     b.position.set(cote * (5 + h() * 7), r, -1.5 - h() * 11);
     b.castShadow = true;
@@ -147,6 +147,20 @@ function loupGarou() {
   lune.position.set(-5.6, 8, -16);
   g.add(lune);
   g.userData.rond = lune;
+  // Halo peint plutôt que calculé : bien moins lourd qu'un effet plein écran.
+  const toile = document.createElement('canvas');
+  toile.width = toile.height = 128;
+  const c = toile.getContext('2d');
+  const d = c.createRadialGradient(64, 64, 22, 64, 64, 64);
+  d.addColorStop(0, 'rgba(255,226,160,.55)');
+  d.addColorStop(1, 'rgba(255,226,160,0)');
+  c.fillStyle = d;
+  c.fillRect(0, 0, 128, 128);
+  const carte = new THREE.CanvasTexture(toile);
+  carte.colorSpace = THREE.SRGBColorSpace;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: carte, fog: false, depthWrite: false }));
+  halo.scale.setScalar(4.6);
+  lune.add(halo);
   return g;
 }
 
