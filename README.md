@@ -1,0 +1,43 @@
+# Portail
+
+Le portail des applis web de JK-ASFC : quatre portes en 3D, une par appli, à traverser en faisant défiler la page.
+
+**Adresse prévue :** https://jk-asfc.github.io/portail/
+
+| Appli | En ligne | Code |
+|---|---|---|
+| NetWiki | https://jk-asfc.github.io/netwiki/ | [netwiki](https://github.com/JK-ASFC/netwiki) |
+| AniGame | https://jk-asfc.github.io/anigame/ | [anigame](https://github.com/JK-ASFC/anigame) |
+| LEONE | https://jk-asfc.github.io/portfolio/ | [portfolio](https://github.com/JK-ASFC/portfolio) |
+| Loup Garou | https://jk-asfc.github.io/loup-garou/ | [loup-garou](https://github.com/JK-ASFC/loup-garou) |
+
+## Lancer en local
+
+```
+npm install
+npm run dev
+```
+
+## Mettre en ligne
+
+Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, chaque modification de `main` est construite et publiée par `.github/workflows/pages.yml`.
+
+## Ajouter une appli
+
+1. Une capture dans `public/apercus/<id>.webp`, aux proportions de l'ouverture de la porte.
+2. Une entrée dans `MONDES` (`src/mondes.js`) : couleurs et position.
+3. Une silhouette dans `FORMES` (`src/portes.js`) et un décor dans `DECORS` (`src/decors.js`).
+4. Dans `index.html` : le lien du menu, la `<section class="app">` et la ligne de la liste finale, dans le même ordre que `MONDES`. Adapter aussi le titre « Quatre portes, quatre applis ».
+5. Dans `src/style.css` : la largeur du titre et les couleurs de la version sans 3D (`[data-monde='<id>']`).
+
+## Sans 3D
+
+Si le navigateur n'a pas WebGL 2, ou si le système demande de réduire les animations, la page affiche les mêmes contenus avec de simples captures.
+
+## Outils
+
+- [Three.js](https://github.com/mrdoob/three.js) (MIT) : portes et décors
+- [GSAP](https://github.com/greensock/GSAP) (licence standard gratuite) : trajet de la caméra et défilement
+- [Postprocessing](https://github.com/pmndrs/postprocessing) (Zlib) : lueurs et aberration au passage
+- [Motion Design Skill](https://github.com/LottieFiles/motion-design-skill) (MIT) : repères de rythme et d'accélération
+- [Vite](https://github.com/vitejs/vite) (MIT), polices Anybody et Hanken Grotesk (OFL)

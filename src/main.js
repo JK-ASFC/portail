@@ -1,0 +1,118 @@
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+const html = document.documentElement;
+const $$ = (s) => [...document.querySelectorAll(s)];
+const sections = $$('main > section');
+const liens = $$('nav a');
+const FIN = sections.length - 1;
+
+function marquer(id) {
+  liens.forEach((a) => (a.hash === `#${id}` ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+}
+
+function webgl() {
+  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
+}
+
+async function lancer3D() {
+  const { creerMonde } = await import('./monde.js');
+  const monde = await creerMonde(document.getElementById('scene'));
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
+
+  // La mise en page change de hauteur : on reste sur la section demandée.
+  const ancre = sections.find((s) => `#${s.id}` === location.hash);
+  html.classList.add('monde');
+
+  const haut = (s) => s.getBoundingClientRect().top + scrollY;
+  const arret = (i) => haut(sections[i]) + (i > 0 && i < FIN ? sections[i].offsetHeight * 0.18 : 0);
+
+  let bornes = [];
+  const position = (y) => {
+    const n = bornes.length - 1;
+    for (let i = n; i > 0; i--) if (y >= bornes[i]) return i === n ? n : i + (y - bornes[i]) / (bornes[i + 1] - bornes[i]);
+    return Math.max(0, y / bornes[1]);
+  };
+  const mesurer = () => {
+    bornes = sections.map(haut);
+    bornes[FIN] = Math.min(bornes[FIN], html.scrollHeight - innerHeight);
+  };
+  ScrollTrigger.create({
+    start: 0, end: 'max',
+    onRefresh: () => { mesurer(); monde.aller(position(scrollY)); },
+    onUpdate: () => monde.aller(position(scrollY)),
+  });
+  mesurer();
+
+  // Chaque texte apparaît devant sa porte et s'efface au passage.
+  const textes = sections.map((s) => s.querySelector('.texte'));
+  const { clamp } = gsap.utils;
+  let courante = -1;
+  gsap.ticker.add(() => {
+    const u = monde.lire();
+    textes.forEach((el, i) => {
+      const k = u - i;
+      const o = i === 0 ? clamp(0, 1, 1 - (k - 0.25) / 0.3)
+        : i === FIN ? clamp(0, 1, (k + 0.12) / 0.1)
+          : Math.min(clamp(0, 1, (k + 0.06) / 0.12), clamp(0, 1, (0.58 - k) / 0.08));
+      if (el._o === o) return;
+      el._o = o;
+      el.style.opacity = o;
+      el.classList.toggle('absent', o === 0);
+      if (i) el.style.transform = `translateY(${k < 0.2 ? (1 - o) * 28 : 0}px)`;
+    });
+    const i = Math.min(FIN, Math.floor(u + 0.2));
+    if (i !== courante) { courante = i; marquer(sections[i].id); }
+  });
+
+  const viser = (id, doux = true) => {
+    const i = sections.findIndex((s) => s.id === id);
+    if (i < 0) return false;
+    scrollTo({ top: arret(i), behavior: doux ? 'smooth' : 'instant' });
+    return true;
+  };
+
+  let depart = false;
+  const entrer = (id, url) => {
+    if (depart) return;
+    depart = true;
+    monde.plonger(id, () => { location.href = url; });
+  };
+
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    const simple = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+    if (!simple) return;
+    if (a?.hash && a.pathname === location.pathname && a.host === location.host) {
+      if (viser(a.hash.slice(1))) {
+        e.preventDefault();
+        history.replaceState(null, '', a.hash);
+        const cible = document.getElementById(a.hash.slice(1)).querySelector('h1, h2');
+        cible.tabIndex = -1;
+        if (e.detail === 0) setTimeout(() => cible.focus({ preventScroll: true }), 900);
+      }
+    } else if (a?.dataset.entrer) {
+      e.preventDefault();
+      entrer(a.dataset.entrer, a.href);
+    } else if (!a) {
+      const id = monde.porteVisee(e);
+      if (id) entrer(id, document.querySelector(`#${id} [data-entrer]`).href);
+    }
+  });
+  // Retour arrière depuis une appli : la page peut être restaurée telle quelle.
+  addEventListener('pageshow', (e) => { if (e.persisted) { depart = false; monde.revenir(); } });
+
+  if (ancre) viser(ancre.id, false);
+  ScrollTrigger.refresh();
+  monde.poser(position(scrollY));
+  monde.demarrer();
+}
+
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!calme && webgl()) {
+  lancer3D().catch((err) => {
+    console.error('Version 3D indisponible, affichage simple.', err);
+    html.classList.remove('monde');
+  });
+}

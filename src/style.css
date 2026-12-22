@@ -1,0 +1,121 @@
+@import '@fontsource-variable/anybody/standard.css';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+
+/* --fond et --encre changent à chaque porte : voir MONDES dans mondes.js. */
+:root {
+  --fond: #dcdff0;
+  --encre: #17143a;
+  --titre: 'Anybody Variable', 'Arial Black', sans-serif;
+  --marge: clamp(1.25rem, 5vw, 5rem);
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--fond); -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--fond);
+  color: var(--encre);
+  font: 450 1.0625rem/1.5 'Hanken Grotesk Variable', system-ui, sans-serif;
+  overflow-x: clip;
+}
+a { color: inherit; }
+ul { list-style: none; padding: 0; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.evitement { position: fixed; z-index: 10; top: -5rem; left: 1rem; padding: .7rem 1rem; background: var(--encre); color: var(--fond); }
+.evitement:focus { top: 1rem; }
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: none; }
+
+header {
+  position: fixed; z-index: 5; inset: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: max(1rem, env(safe-area-inset-top)) var(--marge) 1rem;
+}
+.marque { font: 900 1.75rem/1 var(--titre); font-stretch: 150%; text-decoration: none; padding: .5rem 0; }
+nav { display: flex; gap: .25rem; }
+nav a {
+  display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .8rem;
+  font-weight: 600; font-size: .95rem; text-decoration: none; border-radius: 999px;
+}
+nav svg { width: 1.15rem; height: 1.15rem; fill: currentColor; }
+nav a:hover { background: color-mix(in srgb, var(--encre) 14%, transparent); }
+nav a[aria-current] { background: var(--encre); color: var(--fond); }
+
+h1, h2 { font-family: var(--titre); font-weight: 850; line-height: .92; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.7rem, 6.1vw, 6.25rem); font-stretch: 112%; }
+h2 { font-size: clamp(3rem, 6.6vw, 6.75rem); }
+/* La largeur des lettres suit celle de chaque porte. */
+#netwiki h2 { font-stretch: 138%; font-size: clamp(2.7rem, 5.6vw, 5.75rem); }
+#anigame h2 { font-stretch: 105%; }
+#leone h2 { font-stretch: 130%; }
+#loup-garou h2 { font-stretch: 62%; font-size: clamp(4rem, 9vw, 9rem); line-height: .82; }
+#fin h2 { font-size: clamp(2.5rem, 4.6vw, 4.75rem); }
+
+.phrase { font-size: clamp(1.0625rem, 1.35vw, 1.3rem); line-height: 1.42; max-width: 33em; margin-top: 1.4rem; text-wrap: pretty; }
+.faits { margin-top: 1.2rem; font-weight: 650; }
+.faits li { padding: .5rem 0; border-top: 1.5px solid color-mix(in srgb, var(--encre) 28%, transparent); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-top: 1.5rem; }
+.bouton {
+  display: inline-flex; align-items: center; min-height: 52px; padding: 0 1.5rem;
+  background: var(--encre); color: var(--fond); font-weight: 700; text-decoration: none;
+  border-radius: 12px; transition: transform .15s cubic-bezier(.2, 0, 0, 1);
+}
+.bouton:hover { transform: translateY(-2px); }
+.bouton:active { transform: scale(.97); }
+.lien { font-weight: 650; text-underline-offset: .25em; text-decoration-thickness: 1.5px; padding: .6rem 0; }
+.lien:hover { text-decoration-thickness: 3px; }
+
+.accueil, .fin { min-height: 100svh; display: flex; align-items: center; padding: 6rem var(--marge) 3rem; }
+.accueil .texte { max-width: min(43rem, 50vw); }
+.liste { margin-top: 1.5rem; min-width: min(30rem, 100%); }
+.liste li { display: flex; justify-content: space-between; align-items: center; border-top: 1.5px solid color-mix(in srgb, var(--encre) 28%, transparent); }
+.liste a:first-child { display: flex; align-items: center; gap: .8rem; min-height: 56px; flex: 1; font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+.liste a:first-child:hover { text-decoration: underline; text-underline-offset: .25em; }
+.liste svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }
+
+/* Version sans 3D : pas de WebGL, ou animations réduites demandées par le système. */
+.app { padding: 5rem var(--marge); }
+.app .panneau { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 3rem 5rem; align-items: center; }
+.app .apercu { order: 2; }
+.app img { display: block; width: 100%; height: auto; max-height: 75svh; object-fit: cover; object-position: top; border-radius: 16px; }
+html:not(.monde) .app { background: var(--fond); color: var(--encre); }
+html:not(.monde) [data-monde='netwiki'] { --fond: #2b2fe0; --encre: #f1f4ff; }
+html:not(.monde) [data-monde='anigame'] { --fond: #ffc91f; --encre: #22143f; }
+html:not(.monde) [data-monde='leone'] { --fond: #ff7a4d; --encre: #260f3d; }
+html:not(.monde) [data-monde='loup-garou'] { --fond: #1b1240; --encre: #f8ead0; }
+html:not(.monde) header { position: absolute; }
+
+/* Version 3D : le texte reste en place pendant que la caméra avance. */
+.monde #scene { display: block; }
+.monde main { position: relative; z-index: 1; pointer-events: none; }
+.monde main a { pointer-events: auto; }
+.monde .apercu { display: none; }
+.monde .accueil { min-height: 120svh; align-items: flex-start; padding-top: 0; }
+.monde .accueil .texte { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
+.monde .app { height: 230svh; padding: 0 var(--marge); }
+.monde .app .panneau { position: sticky; top: 0; height: 100svh; display: flex; align-items: center; padding-top: 4rem; }
+.monde .app .texte { width: min(30rem, 39vw); }
+.monde .app .texte.absent, .monde .texte.absent { visibility: hidden; }
+.monde.porte-visee { cursor: pointer; }
+
+@media (max-width: 800px) {
+  header { padding-top: max(.6rem, env(safe-area-inset-top)); }
+  nav { gap: 0; }
+  nav a { width: 44px; padding: 0; justify-content: center; }
+  nav svg { width: 1.35rem; height: 1.35rem; }
+  nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .accueil .texte { max-width: none; }
+  .app .panneau { grid-template-columns: minmax(0, 1fr); }
+  .phrase { margin-top: .8rem; }
+  .faits { margin-top: .8rem; font-size: 1rem; }
+  .faits li { padding: .35rem 0; }
+  .actions { margin-top: 1rem; }
+  h2 { font-size: 3rem; }
+  #loup-garou h2 { font-size: 4.25rem; }
+  .monde .accueil .texte { justify-content: flex-end; padding-bottom: 2rem; }
+  .monde .app .panneau { align-items: flex-end; padding: 0 0 1.25rem; }
+  .monde .app .texte { width: 100%; }
+  .monde .fin { align-items: flex-end; padding-bottom: 2rem; }
+  .monde .fin .texte { width: 100%; }
+}

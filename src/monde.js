@@ -1,0 +1,255 @@
+import * as THREE from 'three';
+import gsap from 'gsap';
+import { BloomEffect, ChromaticAberrationEffect, EffectComposer, EffectPass, RenderPass } from 'postprocessing';
+import { FIN_Z, MONDES, PALE } from './mondes.js';
+import { creerPorte } from './portes.js';
+import { DECORS } from './decors.js';
+
+const FOV = 38;
+const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+
+export async function creerMonde(canvas) {
+  const etroit = () => innerWidth <= 800;
+  const rendu = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  rendu.shadowMap.enabled = true;
+  rendu.shadowMap.type = THREE.PCFShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(PALE.fond);
+  scene.fog = new THREE.Fog(PALE.fond, 16, 80);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 160);
+
+  scene.add(new THREE.HemisphereLight('#ffffff', '#b9b4e6', 2.1));
+  const soleil = new THREE.DirectionalLight('#ffffff', 2.2);
+  soleil.castShadow = true;
+  soleil.shadow.mapSize.set(1024, 1024);
+  soleil.shadow.radius = 5;
+  soleil.shadow.normalBias = 0.05;
+  Object.assign(soleil.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 60 });
+  scene.add(soleil, soleil.target);
+
+  // Le sol ne reçoit que les ombres : il se confond avec le fond, sans ligne d'horizon.
+  const sol = new THREE.Mesh(new THREE.PlaneGeometry(200, 320), new THREE.ShadowMaterial({ color: '#0b0633', opacity: 0.26 }));
+  sol.rotation.x = -Math.PI / 2;
+  sol.position.z = -70;
+  sol.receiveShadow = true;
+  scene.add(sol);
+
+  const chargeur = new THREE.TextureLoader();
+  const images = await Promise.all(MONDES.map((m) => chargeur.loadAsync(`./apercus/${m.id}.webp`)));
+  images.forEach((t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
+  });
+
+  const portes = MONDES.map((m, i) => {
+    const porte = creerPorte(m, images[i]);
+    porte.position.set(m.x, 0, m.z);
+    scene.add(porte);
+    return porte;
+  });
+  const decors = MONDES.map((m) => {
+    const d = DECORS[m.id]();
+    d.position.set(m.x, 0, m.z);
+    scene.add(d);
+    return d;
+  });
+  // À la fin, les portes sont réunies.
+  const rappel = new THREE.Group();
+  portes.forEach((p, i) => {
+    const c = new THREE.Group();
+    c.add(new THREE.Mesh(p.userData.corps.geometry, p.userData.corps.material));
+    c.children[0].castShadow = true;
+    const s = new THREE.Mesh(p.userData.surface.geometry, p.userData.surface.material.clone());
+    s.material.uniforms.image.value = images[i];
+    s.position.z = 0.1;
+    c.add(s);
+    rappel.add(c);
+  });
+  rappel.position.z = FIN_Z;
+  scene.add(rappel);
+
+  const bloom = new BloomEffect({ intensity: 0.7, luminanceThreshold: 1, luminanceSmoothing: 0.15, mipmapBlur: true });
+  const aberration = new ChromaticAberrationEffect({ offset: new THREE.Vector2(0, 0), radialModulation: true, modulationOffset: 0.15 });
+  const compo = new EffectComposer(rendu, { multisampling: 4, frameBufferType: THREE.HalfFloatType });
+  compo.addPass(new RenderPass(scene, camera));
+  compo.addPass(new EffectPass(camera, bloom, aberration));
+
+  // Trajet de la caméra. Le temps de la timeline suit les sections :
+  // 0 l'accueil, puis une unité par porte, et N + 1 la fin.
+  const N = MONDES.length;
+  const cam = {};
+  const teinte = {};
+  let trajet;
+  const etat = { u: 0, cible: 0, choc: 0, plonge: 0, px: 0, py: 0, entree: 0 };
+
+  function tracer() {
+    const mobile = etroit();
+    const ratio = innerWidth / innerHeight;
+    const distance = (l, h) => Math.max(l / ((mobile ? 0.84 : 0.43) * 2 * TAN * ratio), h / ((mobile ? 0.4 : 0.7) * 2 * TAN));
+    const dx = mobile ? 0 : 0.21;
+    const dy = mobile ? 0.215 : 0;
+
+    Object.assign(cam, { x: -7, y: 7.5, z: Math.max(26, 26 * (mobile ? 1.05 : 1.85) / ratio), vx: mobile ? 6 : 5, vy: 3.4, vz: -8, dx: mobile ? 0 : 0.265, dy: mobile ? 0.2 : 0 });
+    Object.assign(teinte, { fond: PALE.fond, encre: PALE.encre, pres: cam.z + 8, brume: cam.z + 110 });
+
+    trajet?.kill();
+    trajet = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
+    MONDES.forEach((m, i) => {
+      const { l, h } = portes[i].userData;
+      const d = distance(l, h);
+      const cote = i % 2 ? 1 : -1;
+      const milieu = h * 0.5;
+      const t = i + 1;
+      trajet
+        .to(cam, { x: m.x + cote * d * 0.26, y: milieu + 0.7, z: m.z + d * 0.97, vx: m.x, vy: milieu, vz: m.z, dx, dy, duration: i ? 0.36 : 1.02 }, i ? t - 0.26 : 0.06)
+        .to(teinte, { fond: m.fond, encre: m.encre, pres: d + 5, brume: d + 45, duration: i ? 0.12 : 0.5, ease: 'none' }, i ? t - 0.34 : 0.4)
+        .to(cam, { x: m.x + cote * d * 0.12, z: m.z + d * 0.93, duration: 0.36, ease: 'none' }, t + 0.1)
+        .to(cam, { x: m.x, y: 3.1, z: m.z - 1.6, vy: 3.1, vz: m.z - 12, dx: 0, dy: 0, duration: 0.26, ease: 'power2.in' }, t + 0.47);
+    });
+    const recul = Math.max(18 / ((mobile ? 0.9 : 0.4) * 2 * TAN * ratio), 15 / ((mobile ? 0.42 : 0.7) * 2 * TAN));
+    trajet
+      .to(teinte, { fond: PALE.fond, encre: PALE.encre, pres: 80, brume: 300, duration: 0.12, ease: 'none' }, N + 0.66)
+      .set(cam, { x: 0, y: 13, z: FIN_Z + recul + 14, vx: 0, vy: 4.6, vz: FIN_Z }, N + 0.74)
+      .to(cam, { z: FIN_Z + recul, dx: mobile ? 0 : 0.26, dy: mobile ? 0.215 : 0, duration: 0.26, ease: 'power2.out' }, N + 0.74);
+
+    rappel.children.forEach((c, i) => {
+      const rang = Math.ceil(N / 2) - 1 - Math.floor(i / 2);
+      c.position.set(i % 2 ? 4.4 : -4.4, rang * 5.6, 3 - rang * 12);
+    });
+  }
+
+  function taille() {
+    const dpr = Math.min(devicePixelRatio, etroit() ? 2 : 1.75);
+    rendu.setPixelRatio(dpr);
+    compo.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    tracer();
+  }
+
+  const vise = new THREE.Vector3();
+  const rayon = new THREE.Raycaster();
+  const souris = new THREE.Vector2(9, 9);
+  const racine = document.documentElement.style;
+  let couleur = '';
+
+  // Numéro de la porte devant laquelle se trouve la caméra, ou -1.
+  const active = () => {
+    const i = Math.floor(etat.u) - 1;
+    return i >= 0 && i < N && etat.u - i - 1 < 0.6 ? i : -1;
+  };
+
+  function image(t, dt) {
+    const avant = etat.u;
+    etat.u += (etat.cible - etat.u) * (1 - Math.exp(-dt * 7));
+    if (Math.abs(etat.cible - etat.u) < 0.0002) etat.u = etat.cible;
+    trajet.time(etat.u);
+
+    // Les couleurs calculées servent aussi au texte et au bouton.
+    if (couleur !== teinte.fond + teinte.encre) {
+      couleur = teinte.fond + teinte.encre;
+      racine.setProperty('--fond', teinte.fond);
+      racine.setProperty('--encre', teinte.encre);
+      scene.background.set(teinte.fond);
+      scene.fog.color.set(teinte.fond);
+    }
+    scene.fog.far = teinte.brume;
+    scene.fog.near = teinte.pres;
+
+    const calme = 1 - etat.plonge;
+    camera.position.set(cam.x + etat.px * 0.5 * calme, Math.max(0.6, cam.y - etat.py * 0.3 * calme), cam.z);
+    vise.set(cam.vx, cam.vy, cam.vz);
+    if (etat.plonge) {
+      const p = portes[etat.porte].position;
+      camera.position.lerp({ x: p.x, y: 3.1, z: p.z + 0.4 }, etat.plonge);
+      vise.lerp({ x: p.x, y: 3.1, z: p.z - 6 }, etat.plonge);
+    }
+    camera.lookAt(vise);
+    camera.setViewOffset(innerWidth, innerHeight, -cam.dx * calme * innerWidth, cam.dy * calme * innerHeight, innerWidth, innerHeight);
+
+    portes.forEach((porte, i) => {
+      const k = etat.u - (i + 1);
+      porte.visible = k < 0.8;
+      // À l'accueil les portes sont en file serrée, puis elles s'écartent.
+      const file = 1 - gsap.parseEase('sine.inOut')(gsap.utils.clamp(0, 1, (etat.u - 0.06) / 0.9));
+      porte.position.x = MONDES[i].x + (i * 6.2 - MONDES[i].x) * file;
+      porte.position.z = MONDES[i].z + (-i * 6.5 - MONDES[i].z) * file;
+      porte.position.y = -9 * (1 - gsap.parseEase('power3.out')(gsap.utils.clamp(0, 1, etat.entree * 1.6 - i * 0.2)));
+      const proche = camera.position.z - porte.position.z;
+      const un = porte.userData.surface.material.uniforms;
+      un.temps.value = t;
+      un.choc.value = i === active() || k > 0.5 ? gsap.utils.clamp(0, 1, 1 - proche / 5.5) : 0;
+      un.opacite.value = etat.plonge ? 1 : gsap.utils.clamp(0, 1, (proche - 0.4) / 2.6);
+
+      const d = decors[i];
+      const leve = gsap.utils.clamp(0, 1, k < 0 ? (k + 0.34) / 0.3 : (0.72 - k) / 0.04);
+      d.visible = leve > 0.001;
+      d.scale.y = Math.max(0.001, k < 0 ? 1 - (1 - leve) ** 3 : 1);
+      if (d.userData.rond) d.userData.rond.scale.y = 1 / d.scale.y;
+      if (d.visible) d.userData.animer?.(t);
+    });
+    rappel.visible = etat.u > N + 0.7;
+
+    soleil.target.position.set(cam.vx, 0, Math.min(cam.vz, camera.position.z - 6));
+    soleil.position.copy(soleil.target.position).add({ x: -9, y: 17, z: 14 });
+
+    const vitesse = Math.min(1, Math.abs(etat.u - avant) / Math.max(dt, 0.001) / 2.5) + etat.plonge;
+    aberration.offset.setScalar(vitesse * 0.004);
+
+    // Survol de l'aperçu
+    const i = active();
+    let touche = false;
+    if (i >= 0 && !etat.plonge) {
+      rayon.setFromCamera(souris, camera);
+      const h = rayon.intersectObject(portes[i].userData.surface)[0];
+      const un = portes[i].userData.surface.material.uniforms;
+      if (h) un.pointeur.value.lerp(h.uv, 0.25);
+      un.onde.value += ((h ? 1 : 0) - un.onde.value) * 0.08;
+      touche = !!h;
+    }
+    document.documentElement.classList.toggle('porte-visee', touche);
+    compo.render(dt);
+  }
+
+  taille();
+  let largeur = innerWidth;
+  addEventListener('resize', () => {
+    // Sur téléphone, la barre d'adresse change la hauteur sans arrêt : on garde le trajet.
+    if (innerWidth === largeur && matchMedia('(pointer: coarse)').matches && Math.abs(innerHeight - rendu.domElement.clientHeight) < 1) return;
+    largeur = innerWidth;
+    taille();
+  });
+  addEventListener('pointermove', (e) => {
+    souris.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+    if (e.pointerType === 'mouse') gsap.to(etat, { px: souris.x, py: souris.y, duration: 0.9, ease: 'power2.out', overwrite: 'auto' });
+  });
+
+  await rendu.compileAsync(scene, camera);
+
+  return {
+    aller: (u) => { etat.cible = u; },
+    poser: (u) => { etat.cible = etat.u = u; },
+    lire: () => etat.u,
+    demarrer() {
+      gsap.ticker.add((t, ms) => image(t, Math.min(ms / 1000, 0.05)));
+      gsap.to(etat, { entree: 1, duration: 1.5, ease: 'none' });
+    },
+    // Porte sous le pointeur au moment du clic.
+    porteVisee(e) {
+      const i = active();
+      if (i < 0) return null;
+      souris.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+      rayon.setFromCamera(souris, camera);
+      return rayon.intersectObject(portes[i].userData.surface).length ? MONDES[i].id : null;
+    },
+    plonger(id, fini) {
+      const i = active();
+      if (i < 0 || MONDES[i].id !== id) return fini();
+      etat.porte = i;
+      gsap.killTweensOf(etat);
+      gsap.to(etat, { plonge: 1, duration: 0.65, ease: 'power2.in', onComplete: fini });
+    },
+    revenir() { gsap.killTweensOf(etat); etat.plonge = 0; etat.entree = 1; },
+  };
+}
