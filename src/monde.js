@@ -113,10 +113,13 @@ export async function creerMonde(canvas) {
     });
   }
 
-  // La finesse baisse d'un cran quand la carte graphique ne suit pas.
+  // Quand les images sont lentes, on essaie une résolution plus basse. Si le rythme
+  // ne change pas, c'est l'écran ou l'économie d'énergie qui le limite, pas le rendu :
+  // on revient à l'image nette et on n'essaie plus.
   let finesse = 1;
-  let lentes = 0;
-  let rapides = 0;
+  let avant = 0;
+  let regle = false;
+  let durees = [];
   let sale = true;
   function resolution() {
     rendu.setPixelRatio(Math.min(devicePixelRatio, etroit() ? 1.75 : 1.5) * finesse);
@@ -124,11 +127,20 @@ export async function creerMonde(canvas) {
     sale = true;
   }
   function surveiller(ms) {
-    if (ms > 200) return; // onglet en pause ou chargement
-    if (ms > 21) lentes++; else rapides++;
-    if (lentes + rapides < 40) return;
-    if (lentes > 24 && finesse > 0.6) { finesse *= 0.82; resolution(); }
-    lentes = rapides = 0;
+    if (regle || ms > 200) return; // onglet en pause ou chargement
+    durees.push(ms);
+    if (durees.length < 45) return;
+    const mediane = durees.sort((a, b) => a - b)[22];
+    durees = [];
+    if (avant && mediane > avant * 0.85) {
+      finesse = Math.min(1, finesse / 0.75);
+      regle = true;
+      resolution();
+    } else if (mediane > 21 && finesse > 0.6) {
+      avant = mediane;
+      finesse *= 0.75;
+      resolution();
+    } else avant = 0;
   }
 
   function taille() {
