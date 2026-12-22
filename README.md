@@ -38,6 +38,5 @@ Si le navigateur n'a pas WebGL 2, ou si le système demande de réduire les anim
 
 - [Three.js](https://github.com/mrdoob/three.js) (MIT) : portes et décors
 - [GSAP](https://github.com/greensock/GSAP) (licence standard gratuite) : trajet de la caméra et défilement
-- [Postprocessing](https://github.com/pmndrs/postprocessing) (Zlib) : lueurs et aberration au passage
 - [Motion Design Skill](https://github.com/LottieFiles/motion-design-skill) (MIT) : repères de rythme et d'accélération
 - [Vite](https://github.com/vitejs/vite) (MIT), polices Anybody et Hanken Grotesk (OFL)
