@@ -69,7 +69,7 @@ export function creerPlaques(rendu) {
     // u : avancée dans la page ; choc : 0 à 1 pendant la traversée d'une porte.
     afficher({ u, t, choc, px, py, fond, encre, leger }) {
       etat.sale = false;
-      const [w, h] = [innerWidth, innerHeight];
+      const [w, h] = [document.documentElement.clientWidth, innerHeight];
       const etroit = w <= 800;
       verre.lumiere.set(-0.5 + px * 0.5, -0.86).normalize();
 

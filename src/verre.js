@@ -150,7 +150,7 @@ export function creerVerre(rendu) {
       communs.fond.value = copie;
       petit.setSize(Math.ceil(c.width / 4), Math.ceil(c.height / 4));
       reduction.material.uniforms.pas.value.set(1 / c.width, 1 / c.height);
-      communs.ecran.value.set(innerWidth, innerHeight);
+      communs.ecran.value.set(document.documentElement.clientWidth, innerHeight);
       communs.dpr.value = c.height / innerHeight;
     },
     dessiner() {
