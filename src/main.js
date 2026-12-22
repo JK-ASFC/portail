@@ -16,14 +16,13 @@ function webgl() {
 }
 
 async function lancer3D() {
-  const { creerMonde } = await import('./monde.js');
+  const [{ creerMonde }, { creerLettres }] = await Promise.all([import('./monde.js'), import('./lettres.js')]);
+  // La classe vient d'abord : la 3D mesure les textes et le menu dans leur mise en page finale.
+  const ancre = sections.find((s) => `#${s.id}` === location.hash);
+  html.classList.add('monde');
   const monde = await creerMonde(document.getElementById('scene'));
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
-
-  // La mise en page change de hauteur : on reste sur la section demandée.
-  const ancre = sections.find((s) => `#${s.id}` === location.hash);
-  html.classList.add('monde');
 
   const haut = (s) => s.getBoundingClientRect().top + scrollY;
   const arret = (i) => haut(sections[i]) + (i > 0 && i < FIN ? sections[i].offsetHeight * 0.18 : 0);
@@ -49,6 +48,8 @@ async function lancer3D() {
   const textes = sections.map((s) => s.querySelector('.texte'));
   const { clamp } = gsap.utils;
   let courante = -1;
+  const titres = sections.map((s) => s.querySelector('h1, h2'));
+  const reveler = creerLettres(titres);
   gsap.ticker.add(() => {
     const u = monde.lire();
     textes.forEach((el, i) => {
@@ -57,13 +58,14 @@ async function lancer3D() {
         : i === FIN ? clamp(0, 1, (k + 0.12) / 0.1)
           : Math.min(clamp(0, 1, (k + 0.06) / 0.12), clamp(0, 1, (0.58 - k) / 0.08));
       if (el._o === o) return;
+      if (!el._o && o) reveler(i);
       el._o = o;
       el.style.opacity = o;
       el.classList.toggle('absent', o === 0);
       if (i) el.style.transform = `translateY(${k < 0.2 ? (1 - o) * 28 : 0}px)`;
     });
     const i = Math.min(FIN, Math.floor(u + 0.2));
-    if (i !== courante) { courante = i; marquer(sections[i].id); }
+    if (i !== courante) { courante = i; marquer(sections[i].id); monde.marquer(sections[i].id); }
   });
 
   const viser = (id, doux = true) => {

@@ -31,6 +31,10 @@ Une seule fois : **Settings → Pages → Source : GitHub Actions**. Ensuite, ch
 4. Dans `index.html` : le lien du menu, la `<section class="app">` et la ligne de la liste finale, dans le même ordre que `MONDES`. Adapter aussi le titre « Cinq portes, cinq applis ».
 5. Dans `src/style.css` : la largeur du titre et les couleurs de la version sans 3D (`[data-monde='<id>']`).
 
+## Verre liquide
+
+`src/verre.js` copie l'image 3D et la redessine courbée dans chaque plaque : la réfraction est la même dans tous les navigateurs. `src/plaques.js` place les plaques sous le menu et les textes, et anime les gouttes. Le verre devient opaque si le système demande moins de transparence.
+
 ## Sans 3D
 
 Si le navigateur n'a pas WebGL 2, ou si le système demande de réduire les animations, la page affiche les mêmes contenus avec de simples captures.
@@ -40,4 +44,6 @@ Si le navigateur n'a pas WebGL 2, ou si le système demande de réduire les anim
 - [Three.js](https://github.com/mrdoob/three.js) (MIT) : portes et décors
 - [GSAP](https://github.com/greensock/GSAP) (licence standard gratuite) : trajet de la caméra et défilement
 - [Motion Design Skill](https://github.com/LottieFiles/motion-design-skill) (MIT) : repères de rythme et d'accélération
+- [Motion](https://github.com/motiondivision/motion) (MIT) : ressorts de la bulle du menu et de la goutte du curseur
+- [Anime.js](https://github.com/juliangarnier/anime) (MIT) : lettres des titres
 - [Vite](https://github.com/vitejs/vite) (MIT), polices Anybody et Hanken Grotesk (OFL)
