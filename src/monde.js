@@ -90,7 +90,7 @@ export async function creerMonde(canvas) {
     const dx = mobile ? 0 : 0.21;
     const dy = mobile ? 0.215 : 0;
 
-    Object.assign(cam, { x: -7, y: 7.5, z: Math.max(26, 26 * (mobile ? 1.05 : 1.85) / ratio), vx: mobile ? 6 : 5, vy: 3.4, vz: -8, dx: mobile ? 0 : 0.265, dy: mobile ? 0.2 : 0 });
+    Object.assign(cam, { x: -7, y: 7.5, z: Math.max(26, mobile ? 27.3 / ratio : 30 * (1.6 / ratio) ** 1.7), vx: mobile ? 6 : 5, vy: 3.4, vz: -8, dx: mobile ? 0 : 0.265, dy: mobile ? 0.2 : 0 });
     Object.assign(teinte, { fond: PALE.fond, encre: PALE.encre, pres: cam.z + 8, brume: cam.z + 110 });
 
     trajet?.kill();
@@ -226,6 +226,9 @@ export async function creerMonde(canvas) {
   });
 
   await rendu.compileAsync(scene, camera);
+  // Tout préparer avant la première image, pour éviter les à-coups pendant le défilement.
+  images.forEach((t) => rendu.initTexture(t));
+  compo.render(0);
 
   return {
     aller: (u) => { etat.cible = u; },
