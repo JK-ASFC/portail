@@ -9,6 +9,7 @@ export const MONDES = [
   { id: 'leone', x: -3, fond: '#ff7a4d', encre: '#260f3d', porte: '#3a1a72' },
   { id: 'burger-quiz', x: 3, fond: '#0c7048', encre: '#fff4dc', porte: '#f0a03a' },
   { id: 'loup-garou', x: -2, fond: '#1b1240', encre: '#f8ead0', porte: '#ff5b2e', cote: 1 },
+  { id: 'assistbin', x: 2, fond: '#3cc8bd', encre: '#0e2140', porte: '#2352d0', cote: -1 },
 ].map((m, i) => ({ ...m, z: -i * 30 }));
 
 export const FIN_Z = -MONDES.length * 30 - 14;
