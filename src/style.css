@@ -51,6 +51,7 @@ h2 { font-size: clamp(3rem, 6.6vw, 6.75rem); }
 #leone h2 { font-stretch: 130%; }
 #burger-quiz h2 { font-stretch: 100%; }
 #loup-garou h2 { font-stretch: 62%; font-size: clamp(4rem, 9vw, 9rem); line-height: .82; }
+#assistbin h2 { font-stretch: 118%; font-size: clamp(2.7rem, 5.8vw, 6rem); }
 #fin h2 { font-size: clamp(2.5rem, 4.6vw, 4.75rem); }
 
 .phrase { font-size: clamp(1.0625rem, 1.35vw, 1.3rem); line-height: 1.42; max-width: 33em; margin-top: 1.4rem; text-wrap: pretty; }
@@ -86,6 +87,7 @@ html:not(.monde) [data-monde='anigame'] { --fond: #ffc91f; --encre: #22143f; }
 html:not(.monde) [data-monde='leone'] { --fond: #ff7a4d; --encre: #260f3d; }
 html:not(.monde) [data-monde='burger-quiz'] { --fond: #0c7048; --encre: #fff4dc; }
 html:not(.monde) [data-monde='loup-garou'] { --fond: #1b1240; --encre: #f8ead0; }
+html:not(.monde) [data-monde='assistbin'] { --fond: #3cc8bd; --encre: #0e2140; }
 html:not(.monde) header { position: absolute; }
 
 /* Version 3D : le texte reste en place pendant que la caméra avance. */
@@ -115,7 +117,7 @@ html:not(.monde) header { position: absolute; }
 @media (max-width: 800px) {
   header { padding-top: max(.6rem, env(safe-area-inset-top)); }
   nav { gap: 0; }
-  nav a { width: 44px; padding: 0; justify-content: center; }
+  nav a { width: clamp(35px, 11vw, 44px); padding: 0; justify-content: center; }
   nav svg { width: 1.35rem; height: 1.35rem; }
   nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .accueil .texte { max-width: none; }
@@ -126,11 +128,15 @@ html:not(.monde) header { position: absolute; }
   .actions { margin-top: 1rem; }
   h2 { font-size: 3rem; }
   #loup-garou h2 { font-size: 4.25rem; }
+  #assistbin h2 { font-size: min(2.7rem, 12vw); }
   .monde .accueil .texte { justify-content: flex-end; padding-bottom: 2rem; }
   .monde .app .panneau { align-items: flex-end; padding: 0 0 1.25rem; }
   .monde .app .texte, .monde .fin .texte { margin: 0 -.6rem; padding: 1.35rem 1.1rem 1.1rem; }
   .monde .faits { font-size: .92rem; }
   .monde .app .texte { width: calc(100% + 1.2rem); }
+  #fin h2 { font-size: min(2.1rem, 8.4vw); }
+  .liste { margin-top: .9rem; }
+  .liste a:first-child { min-height: 48px; }
   .monde .fin { align-items: flex-end; padding-bottom: 1rem; }
   .monde .fin .texte { width: calc(100% + 1.2rem); }
 }

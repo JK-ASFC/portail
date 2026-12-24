@@ -222,7 +222,7 @@ export async function creerMonde(canvas) {
       porte.visible = k < 0.8;
       // À l'accueil les portes sont en file serrée, puis elles s'écartent.
       const file = 1 - gsap.parseEase('sine.inOut')(gsap.utils.clamp(0, 1, (etat.u - 0.06) / 0.9));
-      porte.position.x = MONDES[i].x + (i * 5 - MONDES[i].x) * file;
+      porte.position.x = MONDES[i].x + (i * (20 / (N - 1)) - MONDES[i].x) * file;
       porte.position.z = MONDES[i].z + (-i * 6 - MONDES[i].z) * file;
       porte.position.y = -9 * (1 - gsap.parseEase('power3.out')(gsap.utils.clamp(0, 1, etat.entree * (1 + 0.2 * (N - 1)) - i * 0.2)));
       const proche = camera.position.z - porte.position.z;

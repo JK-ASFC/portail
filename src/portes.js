@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Chaque porte a sa silhouette : une baie réseau, une rosace de kermesse,
-// une arche de résidence, un burger et une ogive.
+// une arche de résidence, un burger, une ogive et une maison.
 const PROF = 1.5;
 
 function rectArrondi(chemin, x, y, w, h, r) {
@@ -67,6 +67,22 @@ function garnirBurger() {
   return g;
 }
 
+// Toit débordant et cheminée de la maison.
+function garnirMaison() {
+  const g = new THREE.Group();
+  const v = (x, y) => new THREE.Vector2(x, y);
+  const poser = (forme, profondeur, couleur, z) => {
+    const geo = new THREE.ExtrudeGeometry(forme, { depth: profondeur, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 });
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.6 }));
+    m.position.z = z;
+    m.castShadow = true;
+    g.add(m);
+  };
+  poser(new THREE.Shape([v(2, 6), v(3, 5.6), v(3, 7.7), v(2, 7.7)]), 0.8, '#ffffff', -0.6);
+  poser(new THREE.Shape([v(-4.75, 4.68), v(0, 7.42), v(4.75, 4.68), v(4.75, 5.3), v(0, 8.05), v(-4.75, 5.3)]), PROF + 0.5, '#e2445c', -PROF / 2 - 0.25);
+  return g;
+}
+
 const FORMES = {
   netwiki() {
     const cadre = rectArrondi(new THREE.Shape(), -4.3, 0.15, 8.6, 6.1, 0.35);
@@ -106,6 +122,13 @@ const FORMES = {
       return [v(r - 3.2, 0), ...arc(-3.2, s, r, 0, fin), ...arc(3.2, s, r, Math.PI - fin, Math.PI), v(3.2 - r, 0)];
     };
     return { ...enU(ogive(6.4), ogive(5.75)), l: 6.4, h: 7.85 };
+  },
+  assistbin() {
+    const v = (x, y) => new THREE.Vector2(x, y);
+    const cadre = new THREE.Shape([v(-4, 0), v(4, 0), v(4, 5.2), v(0, 7.5), v(-4, 5.2)]);
+    cadre.holes.push(rectArrondi(new THREE.Path(), -3.45, 0.45, 6.9, 4.4, 0.12));
+    cadre.holes.push(new THREE.Path(polaire(0, 6.05, () => 0.48, 32)));
+    return { cadre, ecran: rectArrondi(new THREE.Shape(), -3.45, 0.45, 6.9, 4.4, 0.12), l: 9.2, h: 8, garnir: garnirMaison };
   },
 };
 

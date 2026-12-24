@@ -191,4 +191,50 @@ function loupGarou() {
   return g;
 }
 
-export const DECORS = { netwiki, anigame, leone, 'burger-quiz': burgerQuiz, 'loup-garou': loupGarou };
+// Le plan d'une maison répété étage par étage, un réseau par couche.
+function assistbin() {
+  const g = new THREE.Group();
+  const couches = ['#ffffff', '#1c8a52', '#2352d0', '#7a4fc4', '#ffc132', '#e2445c'];
+  const pile = (x, z, cote, nb, pas) => {
+    const murs = [];
+    const appareils = [];
+    const h = semis(17 + nb);
+    for (let i = 0; i < nb; i++) {
+      const y = 0.05 + i * pas;
+      const c = couches[i];
+      const e = i ? 0.13 : 0.3;
+      const mur = (mx, mz, lx, lz) => murs.push({ p: [mx, y, mz], s: [lx, e, lz], c });
+      const d = cote / 2;
+      for (const k of [-1, 1]) {
+        mur(k * d, 0, e, cote + e);
+        mur(0, k * d, cote + e, e);
+      }
+      mur(-cote * 0.1, -cote * 0.2, e, cote * 0.6);
+      mur(cote * 0.2, cote * 0.1, cote * 0.6, e);
+      if (i) for (let k = 0; k < 4; k++) {
+        appareils.push({ p: [(k % 2 ? 1 : -1) * d, y, (h() - 0.5) * cote], s: [0.5, 0.42, 0.5], c });
+      }
+    }
+    const p = new THREE.Group();
+    p.add(instances(cube, mat('#ffffff'), murs), instances(cube, mat('#ffffff'), appareils));
+    p.rotation.y = Math.PI / 4;
+    // Penchée vers la caméra, pour qu'on lise les plans et pas seulement leur tranche.
+    const penche = new THREE.Group();
+    penche.add(p);
+    penche.position.set(x, 1, z);
+    penche.rotation.x = 0.5;
+    g.add(penche);
+  };
+  pile(-11, -10, 5.6, 6, 1.7);
+  pile(10.5, -9, 5, 6, 1.6);
+  // Câbles au sol, des plans jusqu'à la porte.
+  const cables = [];
+  couches.slice(1).forEach((c, i) => {
+    const z = -1.2 - i * 0.42;
+    for (const k of [-1, 1]) cables.push({ p: [k * 6.2, 0, z], s: [5, 0.12, 0.16], c });
+  });
+  g.add(instances(cube, mat('#ffffff'), cables));
+  return g;
+}
+
+export const DECORS = { netwiki, anigame, leone, 'burger-quiz': burgerQuiz, 'loup-garou': loupGarou, assistbin };
