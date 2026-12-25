@@ -1,7 +1,15 @@
 // Couleurs et position de chaque monde. `cote` choisit d'où la caméra regarde la
 // porte (-1 gauche, 1 droite) ; sans lui, les côtés alternent. Pour ajouter une appli : une entrée ici,
 // une porte dans portes.js, un décor dans decors.js et une <section> dans index.html.
-export const PALE = { fond: '#dcdff0', encre: '#17143a' };
+// La façade (accueil et fin) suit l'heure du visiteur, posée par le script de index.html.
+// Les mêmes couleurs sont dans style.css pour la version simple.
+const FACADES = {
+  jour: { fond: '#dcdff0', encre: '#17143a', lumiere: 1 },
+  soir: { fond: '#f3c3a6', encre: '#2a1440', lumiere: 0.85 },
+  nuit: { fond: '#161a42', encre: '#eceeff', lumiere: 0.5 },
+};
+export const HEURE = document.documentElement.dataset.heure ?? 'jour';
+export const PALE = FACADES[HEURE];
 
 export const MONDES = [
   { id: 'netwiki', x: 0, fond: '#2b2fe0', encre: '#f1f4ff', porte: '#5fe0ff' },

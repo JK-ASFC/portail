@@ -1,23 +1,23 @@
 {
   "netwiki": {
-    "date": "2026-12-22",
+    "date": "2026-12-25",
     "nouveautes": [
       {
-        "date": "2026-12-22",
-        "texte": "Contenu : étoffer et corriger les 10 derniers articles courts"
+        "date": "2026-12-25",
+        "texte": "Contenu : terminer les références de commandes de la section Sécurité"
       },
       {
-        "date": "2026-12-22",
-        "texte": "Contenu : étoffer 14 fiches de bases de données et Open Liberty"
+        "date": "2026-12-25",
+        "texte": "Contenu : garder la date du catalogue pour éviter un conflit"
       },
       {
-        "date": "2026-12-22",
-        "texte": "Contenu : étoffer 18 articles courts et corriger les exemples dépassés"
+        "date": "2026-12-25",
+        "texte": "Contenu : ajouter frp, rathole, Cloudflare Tunnel, zrok, Pangolin, sslh, stunnel et BunkerWeb"
       }
     ],
     "chiffres": {
-      "articles": 5131,
-      "aides": 538
+      "articles": 5173,
+      "aides": 546
     }
   },
   "anigame": {

@@ -1,6 +1,8 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { choix, preparerCommandes } from './commandes.js';
+import { creerDefile } from './defile.js';
+import { sons } from './sons.js';
 
 const html = document.documentElement;
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -69,7 +71,7 @@ async function lancer3D() {
       if (i) el.style.transform = `translateY(${k < 0.2 ? (1 - o) * 28 : 0}px)`;
     });
     const i = Math.min(FIN, Math.floor(u + 0.2));
-    if (i !== courante) { courante = i; marquer(sections[i].id); monde.marquer(sections[i].id); }
+    if (i !== courante) { courante = i; marquer(sections[i].id); monde.marquer(sections[i].id); sons.porte(sections[i].id); }
   });
 
   const viser = (id, doux = true) => {
@@ -83,6 +85,7 @@ async function lancer3D() {
   const entrer = (id, url) => {
     if (depart) return;
     depart = true;
+    sons.passage();
     monde.plonger(id, () => { location.href = url; });
   };
 
@@ -108,6 +111,33 @@ async function lancer3D() {
   });
   // Retour arrière depuis une appli : la page peut être restaurée telle quelle.
   addEventListener('pageshow', (e) => { if (e.persisted) { depart = false; monde.revenir(); } });
+
+  // Sur téléphone, un balayage de côté passe d'une porte à l'autre.
+  let doigt = null;
+  addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 && !e.target.closest('dialog') ? e.touches[0] : null; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (!doigt) return;
+    const dx = e.changedTouches[0].clientX - doigt.clientX;
+    const dy = e.changedTouches[0].clientY - doigt.clientY;
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    viser(sections[Math.max(0, Math.min(FIN, courante + (dx < 0 ? 1 : -1)))].id);
+  }, { passive: true });
+
+  // Saut sans traverser toutes les portes à reculons.
+  const couverture = document.createElement('div');
+  couverture.className = 'couverture';
+  document.body.append(couverture);
+  const couper = (faire) => gsap.timeline()
+    .to(couverture, { opacity: 1, duration: 0.4 })
+    .call(() => { faire(); monde.poser(position(scrollY)); })
+    .to(couverture, { opacity: 0, duration: 0.6 }, '+=0.2');
+  const lancerDefile = creerDefile({ sections, arret, lire: monde.lire, couper });
+  $$('[data-action="presentation"]').forEach((b) => b.addEventListener('click', lancerDefile));
+  $$('[data-action="sons"]').forEach((b) => b.addEventListener('click', () => {
+    const oui = sons.basculer();
+    b.setAttribute('aria-pressed', oui);
+    b.textContent = oui ? 'Sons activés' : 'Sons coupés';
+  }));
 
   if (ancre) viser(ancre.id, false);
   ScrollTrigger.refresh();

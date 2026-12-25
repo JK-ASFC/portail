@@ -1,6 +1,6 @@
 // Tout ce que le portail dit de chaque appli. Les textes reçoivent les chiffres relevés
 // sur les sites par scripts/releve.mjs : ne pas écrire de nombre en dur ici.
-// ouvrir : « capture » décrit la page à photographier et à filmer (scripts/captures.mjs).
+// « capture » décrit la page à photographier et à filmer (scripts/captures.mjs).
 const n = (x) => x.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0');
 
 export const APPLIS = [
@@ -33,7 +33,7 @@ export const APPLIS = [
     court: 'Sans compte, sur téléphone ou ordinateur',
     besoins: {"Internet": "Nécessaire pour les événements et les réservations", "Compte": "Aucun", "Appareil": "Téléphone, tablette ou ordinateur"},
     avec: ['loup-garou', "Le Loup Garou est né dans cette résidence, pour ses soirées."],
-    capture: { url: 'https://jk-asfc.github.io/portfolio/', l: 760, h: 852 },
+    capture: { url: 'https://jk-asfc.github.io/portfolio/', l: 760, h: 852, style: '.next-card, #topbar { display: none !important } .hero { padding-top: 215px !important }' },
   },
   {
     id: 'burger-quiz', nom: 'Burger Quiz', repo: 'burger-quiz', url: 'https://jk-asfc.github.io/burger-quiz/',

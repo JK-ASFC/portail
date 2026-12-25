@@ -146,7 +146,7 @@ const sommet = /* glsl */ `
 const fragment = /* glsl */ `
   uniform sampler2D image;
   uniform vec2 pointeur;
-  uniform float temps, onde, choc, opacite;
+  uniform float temps, onde, choc, opacite, film;
   uniform vec3 fogColor;
   uniform float fogNear, fogFar;
   varying vec2 vUv;
@@ -160,6 +160,8 @@ const fragment = /* glsl */ `
     vague += sin(rc * 26.0 - choc * 14.0) * choc * 0.035;
     vec2 dir = normalize(d * onde + c * choc + 1e-4);
     vec3 couleur = texture2D(image, clamp(vUv + dir * vague, 0.0, 1.0)).rgb;
+    // Three.js ne décode pas la gamme d'une vidéo dans un shader maison.
+    if (film > 0.5) couleur = mix(couleur / 12.92, pow((couleur + 0.055) / 1.055, vec3(2.4)), step(0.04045, couleur));
     couleur = max(couleur + vague * 4.0, 0.0);
     couleur = mix(couleur, fogColor, smoothstep(fogNear, fogFar, vLoin));
     gl_FragColor = vec4(couleur, opacite);
@@ -187,7 +189,7 @@ export function creerPorte(monde, image) {
     vertexShader: sommet, fragmentShader: fragment, transparent: true, fog: true, side: THREE.DoubleSide,
     uniforms: {
       image: { value: image }, pointeur: { value: new THREE.Vector2(0.5, 0.5) },
-      temps: { value: 0 }, onde: { value: 0 }, choc: { value: 0 }, opacite: { value: 1 },
+      temps: { value: 0 }, onde: { value: 0 }, choc: { value: 0 }, opacite: { value: 1 }, film: { value: 0 },
       fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 100 },
     },
   }));
