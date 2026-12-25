@@ -1,10 +1,11 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { choix, preparerCommandes } from './commandes.js';
 
 const html = document.documentElement;
 const $$ = (s) => [...document.querySelectorAll(s)];
 const sections = $$('main > section');
-const liens = $$('nav a');
+const liens = $$('header nav a');
 const FIN = sections.length - 1;
 
 function marquer(id) {
@@ -17,10 +18,13 @@ function webgl() {
 
 async function lancer3D() {
   const [{ creerMonde }, { creerLettres }] = await Promise.all([import('./monde.js'), import('./lettres.js')]);
-  // La classe vient d'abord : la 3D mesure les textes et le menu dans leur mise en page finale.
-  const ancre = sections.find((s) => `#${s.id}` === location.hash);
-  html.classList.add('monde');
+  // La page simple reste affichée et utilisable pendant que la 3D se prépare.
   const monde = await creerMonde(document.getElementById('scene'));
+  // On rouvre à la section que le visiteur lisait : les deux mises en page n'ont pas la même hauteur.
+  const lue = sections.findLast((s) => s.getBoundingClientRect().top < innerHeight * 0.4);
+  const ancre = scrollY > 40 ? lue : sections.find((s) => `#${s.id}` === location.hash);
+  html.classList.add('monde');
+  monde.taille();
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 
@@ -111,8 +115,11 @@ async function lancer3D() {
   monde.demarrer();
 }
 
+// Le choix du visiteur passe avant le réglage du système.
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (!calme && webgl()) {
+const en3D = webgl() && (choix.lire() ?? (calme ? 'legere' : '3d')) === '3d';
+preparerCommandes(en3D);
+if (en3D) {
   lancer3D().catch((err) => {
     console.error('Version 3D indisponible, affichage simple.', err);
     html.classList.remove('monde');

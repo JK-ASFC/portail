@@ -1,0 +1,128 @@
+{
+  "netwiki": {
+    "date": "2026-12-22",
+    "nouveautes": [
+      {
+        "date": "2026-12-22",
+        "texte": "Contenu : étoffer et corriger les 10 derniers articles courts"
+      },
+      {
+        "date": "2026-12-22",
+        "texte": "Contenu : étoffer 14 fiches de bases de données et Open Liberty"
+      },
+      {
+        "date": "2026-12-22",
+        "texte": "Contenu : étoffer 18 articles courts et corriger les exemples dépassés"
+      }
+    ],
+    "chiffres": {
+      "articles": 5131,
+      "aides": 538
+    }
+  },
+  "anigame": {
+    "date": "2026-12-22",
+    "nouveautes": [
+      {
+        "date": "2026-12-22",
+        "texte": "Burger Quiz : la page « Bientôt » ouvre maintenant le jeu et les buzzers"
+      },
+      {
+        "date": "2026-12-22",
+        "texte": "Ma colo : 45 outils de terrain pour animateurs/ices et directeurs/ices"
+      },
+      {
+        "date": "2026-12-22",
+        "texte": "33 thèmes au choix, plus de 1 100 fiches, phrases à dire et questions fréquentes, règles corrigées"
+      }
+    ],
+    "chiffres": {
+      "jeux": 653,
+      "societe": 448
+    }
+  },
+  "leone": {
+    "date": "2026-12-25",
+    "nouveautes": [
+      {
+        "date": "2026-12-25",
+        "texte": "Enlever le thème de Noël et le Secret Santa"
+      },
+      {
+        "date": "2026-12-23",
+        "texte": "Jeux : tout ranger dans la Boîte à Jeux"
+      },
+      {
+        "date": "2026-12-23",
+        "texte": "Soirée Avengers : le quiz et la création de héros"
+      }
+    ],
+    "chiffres": {
+      "langues": 20,
+      "recettes": 923
+    }
+  },
+  "burger-quiz": {
+    "date": "2026-12-25",
+    "nouveautes": [
+      {
+        "date": "2026-12-25",
+        "texte": "Un téléphone par équipe, partie aux cartons et secours quand internet coupe"
+      },
+      {
+        "date": "2026-12-23",
+        "texte": "Modes Colo, Tous publics et Adultes, 16 équipes, réponses sur téléphone, blind tests, images mystères…"
+      },
+      {
+        "date": "2026-12-23",
+        "texte": "Accueil : tout tient à l'écran sur un portable"
+      }
+    ],
+    "chiffres": {
+      "min": 2,
+      "max": 16,
+      "questions": 2532
+    }
+  },
+  "loup-garou": {
+    "date": "2026-12-22",
+    "nouveautes": [
+      {
+        "date": "2026-12-22",
+        "texte": "Sons des touches coupés par défaut, toujours muets la nuit"
+      },
+      {
+        "date": "2026-12-06",
+        "texte": "Loup-garou : la barre « Mon rôle / Joueurs » reste collée en bas de l'écran"
+      },
+      {
+        "date": "2026-12-06",
+        "texte": "Loup-garou : la barre « Mon rôle / Joueurs » ne cache plus les boutons…"
+      }
+    ],
+    "chiffres": {
+      "roles": 13,
+      "langues": 6
+    }
+  },
+  "assistbin": {
+    "date": "2026-12-25",
+    "nouveautes": [
+      {
+        "date": "2026-12-25",
+        "texte": "Onglet Électronique : schéma, simulation, circuit imprimé, 3D, fiche technique, fabrication et 19 outils"
+      },
+      {
+        "date": "2026-12-25",
+        "texte": "Électricité : moteur de calcul du monophasé au triphasé industriel, réseau, schémas simulables, armoires 2D et 3D…"
+      },
+      {
+        "date": "2026-12-25",
+        "texte": "Métiers : tout est coché à chaque arrivée sur le site, dernier choix proposé"
+      }
+    ],
+    "chiffres": {
+      "outils": 269
+    }
+  }
+}

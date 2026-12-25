@@ -9,10 +9,10 @@ export function creerPlaques(rendu) {
   const opaque = matchMedia('(prefers-reduced-transparency: reduce)').matches;
   const passage = verre.plaque({ biseau: 170, force: 150 });
   const gouttes = verre.plaque({ biseau: 46, force: 62, fusion: 70 });
-  const textes = [...document.querySelectorAll('.monde .app .texte, .monde .fin .texte')].map((el) => ({
+  const textes = [...document.querySelectorAll('.app .texte, .fin .texte')].map((el) => ({
     el, plaque: verre.plaque({ biseau: 30, force: 44, flou: 6, voile: opaque ? 0.94 : 0.6 }),
   }));
-  const nav = document.querySelector('nav');
+  const nav = document.querySelector('header nav');
   const barre = verre.plaque({ biseau: 20, force: 26, flou: 4, voile: opaque ? 0.94 : 0.55 });
   const bulle = verre.plaque({ biseau: 17, force: 20, voile: 0.3 });
   const loupe = verre.plaque({ biseau: 34, force: 38, loupe: 1.3, voile: 0.45 });

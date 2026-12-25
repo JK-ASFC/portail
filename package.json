@@ -17,6 +17,8 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "playwright": "^1.63.0",
+    "qrcode-generator": "^2.0.4",
     "vite": "^8.4.5"
   }
 }

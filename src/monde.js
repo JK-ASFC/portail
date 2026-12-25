@@ -125,6 +125,7 @@ export async function creerMonde(canvas) {
   let finesse = 1;
   let avant = 0;
   let regle = false;
+  let eco = false;
   let durees = [];
   let sale = true;
   function resolution() {
@@ -147,6 +148,15 @@ export async function creerMonde(canvas) {
       avant = mediane;
       finesse *= 0.75;
       resolution();
+    } else if (mediane > 30 && !eco) {
+      // Déjà au plus bas : on coupe les ombres et l'onde plein écran, puis on prévient.
+      eco = true;
+      rendu.shadowMap.enabled = false;
+      scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+      sale = true;
+    } else if (mediane > 40) {
+      regle = true;
+      dispatchEvent(new Event('portail:lent'));
     } else avant = 0;
   }
 
@@ -266,7 +276,7 @@ export async function creerMonde(canvas) {
     plaques.survoler(touche);
     rendu.render(scene, camera);
     plaques.afficher({
-      u: etat.u, t, px: etat.px, py: etat.py, leger: finesse < 0.8 && regle,
+      u: etat.u, t, px: etat.px, py: etat.py, leger: eco || (finesse < 0.8 && regle),
       choc: Math.max(etat.plonge, ...chocs),
       fond: couleurVerre.set(teinte.fond).convertLinearToSRGB(),
       encre: couleurTexte.set(teinte.encre).convertLinearToSRGB(),
@@ -302,6 +312,7 @@ export async function creerMonde(canvas) {
     poser: (u) => { etat.cible = etat.u = u; },
     lire: () => etat.u,
     marquer: plaques.viser,
+    taille,
     demarrer() {
       gsap.ticker.add((t, ms) => image(t, Math.min(ms / 1000, 0.05), ms));
       gsap.to(etat, { entree: 1, duration: 1.5, ease: 'none' });
