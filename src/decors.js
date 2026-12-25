@@ -80,7 +80,37 @@ function anigame() {
   const cases = [[0, 2], [0, 3.3], [-0.65, 4.6], [0.65, 4.6]].map(([x, z]) => ({ p: [x, 0, z], s: [1.2, 0.09, 1.2] }));
   cases.forEach((c, i) => (c.c = couleurs[i]));
   g.add(instances(cube, mat('#ffffff'), cases));
+  // Le campement : trois tentes et un feu, comme un soir de colo.
+  const toile = new THREE.CylinderGeometry(1.9, 1.9, 4.2, 3, 1).rotateX(Math.PI / 2).rotateZ(Math.PI).translate(0, 0.95, 0);
+  [[-9.4, -7.5, '#2f6fe4', 0.55], [9.2, -6.5, '#1c9a5b', -0.5], [14, -10, '#ef3e4a', -0.8]].forEach(([x, z, c, ry]) => {
+    const tente = new THREE.Mesh(toile, new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+    const entree = new THREE.Mesh(new THREE.CircleGeometry(1.15, 3, Math.PI / 2), mat('#22143f'));
+    entree.position.set(0, 0.6, 2.12);
+    tente.add(entree);
+    tente.position.set(x, 0, z);
+    tente.rotation.y = ry;
+    tente.scale.setScalar(1.25);
+    tente.castShadow = true;
+    g.add(tente);
+  });
+  const feu = new THREE.Group();
+  const buches = [0, 1, 2, 3].map((i) => ({ p: [Math.cos(i * 0.785) * 0.1, 0.05, Math.sin(i * 0.785) * 0.1], s: [2.1, 0.3, 0.3], ry: i * 0.785, c: '#6b3b22' }));
+  const pierres = Array.from({ length: 11 }, (_, i) => ({ p: [Math.cos(i * 0.571) * 1.45, 0, Math.sin(i * 0.571) * 1.45], s: [0.5, 0.34, 0.42], ry: -i * 0.571, c: '#8d8798' }));
+  feu.add(instances(cube, mat('#ffffff'), [...buches, ...pierres]));
+  const flammes = [['#ff6a1f', 0.78, 2.3], ['#ffb02e', 0.52, 1.7], ['#fff0a8', 0.28, 1.05]].map(([c, r, haut], i) => {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(r, haut, 9).translate(0, haut / 2, 0), lumineux(c, 1.1));
+    f.position.set(0, 0.25, i * 0.22);
+    feu.add(f);
+    return f;
+  });
+  feu.position.set(3.9, 0, 2.2);
+  feu.scale.setScalar(0.85);
+  g.add(feu);
   g.userData.animer = (t) => {
+    flammes.forEach((f, i) => {
+      f.scale.set(1 + Math.sin(t * 7 + i) * 0.08, 1 + Math.sin(t * 9 + i * 2) * 0.13, 1);
+      f.rotation.z = Math.sin(t * 4 + i * 1.7) * 0.07;
+    });
     for (const b of balles) {
       const { r, saut, phase } = b.userData;
       b.position.y = r + Math.abs(Math.sin(t * 1.5 + phase)) * saut;
@@ -138,6 +168,31 @@ function burgerQuiz() {
   flacon(12.4, -7, '#e8372c', 1);
   flacon(-8.4, -9, '#ffcc2e', 1.2);
   flacon(-11.6, -11, '#e8372c', 1.6);
+  // Plateau télé : rampe de projecteurs, faisceaux et deux pupitres à buzzer.
+  const metal = [{ p: [0, 10.6, -5], s: [30, 0.28, 0.28], c: '#20342c' }, { p: [0, 11.5, -5], s: [30, 0.28, 0.28], c: '#20342c' }];
+  for (let i = 0; i < 16; i++) metal.push({ p: [-15 + i * 2, 10.6, -5], s: [0.16, 1.1, 0.16], c: '#20342c' });
+  for (const x of [-15, 15]) metal.push({ p: [x, 0, -5], s: [0.45, 11.6, 0.45], c: '#20342c' });
+  g.add(instances(cube, mat('#ffffff'), metal));
+  const faisceau = new THREE.ConeGeometry(2.3, 11, 24, 1, true).translate(0, -5.5, 0);
+  [[-11, 0.3, '#ffcc2e'], [-6, 0.12, '#ff5b4d'], [6, -0.12, '#ffcc2e'], [11, -0.3, '#ff5b4d']].forEach(([x, rz, c]) => {
+    const f = new THREE.Mesh(faisceau, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+    f.position.set(x, 10.5, -5);
+    f.rotation.z = rz;
+    const tete = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.6, 1, 16), mat('#14241d'));
+    tete.position.y = -0.1;
+    f.add(tete);
+    g.add(f);
+  });
+  [[-6.7, 1.2, '#e8372c'], [6.5, 1, '#ffcc2e']].forEach(([x, z, c]) => {
+    const p = new THREE.Group();
+    const pied = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.75, 2, 24).translate(0, 1, 0), mat('#fff4dc'));
+    const plateau = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.22, 28).translate(0, 2.1, 0), mat(c));
+    const bouton = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 2.2, 0), mat(c === '#e8372c' ? '#ffcc2e' : '#e8372c'));
+    p.add(pied, plateau, bouton);
+    p.children.forEach((m) => { m.castShadow = true; });
+    p.position.set(x, 0, z);
+    g.add(p);
+  });
   // Frites debout, comme une palissade.
   const frites = [];
   for (let i = 0; i < 34; i++) {

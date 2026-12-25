@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "releve": "node scripts/releve.mjs",
+    "captures": "node scripts/captures.mjs",
+    "controle": "node scripts/controle.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^5.3.1",
@@ -17,6 +20,8 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "playwright": "^1.63.0",
+    "qrcode-generator": "^2.0.4",
     "vite": "^8.4.5"
   }
 }

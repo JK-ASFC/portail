@@ -1,12 +1,24 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { FIN_Z, MONDES, PALE } from './mondes.js';
+import { FIN_Z, HEURE, MONDES, PALE } from './mondes.js';
 import { creerPorte } from './portes.js';
 import { DECORS } from './decors.js';
 import { creerPlaques } from './plaques.js';
 
 const FOV = 38;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+
+function creerNuit() {
+  const g = new THREE.Group();
+  const points = [];
+  for (let i = 0; i < 260; i++) points.push(Math.sin(i * 12.99) * 95, 6 + Math.abs(Math.sin(i * 78.23)) * 52, -Math.abs(Math.sin(i * 37.7)) * 12);
+  const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  const etoiles = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#c9d0ff', size: 2, sizeAttenuation: false, fog: false }));
+  const lune = new THREE.Mesh(new THREE.SphereGeometry(3.4, 32, 24), new THREE.MeshBasicMaterial({ color: '#fff1cf', fog: false }));
+  lune.position.set(30, 25, 2);
+  g.add(etoiles, lune);
+  return g;
+}
 
 export async function creerMonde(canvas) {
   const etroit = () => innerWidth <= 800;
@@ -23,7 +35,8 @@ export async function creerMonde(canvas) {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 160);
   const plaques = creerPlaques(rendu);
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#b9b4e6', 2.1));
+  const ciel = new THREE.HemisphereLight('#ffffff', '#b9b4e6', 2.1);
+  scene.add(ciel);
   const soleil = new THREE.DirectionalLight('#ffffff', 2.2);
   soleil.castShadow = true;
   soleil.shadow.mapSize.set(1024, 1024);
@@ -31,6 +44,10 @@ export async function creerMonde(canvas) {
   soleil.shadow.normalBias = 0.05;
   Object.assign(soleil.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 60 });
   scene.add(soleil, soleil.target);
+
+  // La nuit, la lune et quelques étoiles au-dessus de la façade.
+  const nuit = HEURE === 'nuit' ? creerNuit() : null;
+  if (nuit) scene.add(nuit);
 
   // Le sol ne reçoit que les ombres : il se confond avec le fond, sans ligne d'horizon.
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(200, 320), new THREE.ShadowMaterial({ color: '#0b0633', opacity: 0.26 }));
@@ -45,6 +62,39 @@ export async function creerMonde(canvas) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
   });
+
+  // Une vidéo de cinq secondes remplace la capture devant la porte, puis elle s'arrête :
+  // trois passages suffisent, et la page peut de nouveau se reposer.
+  const film = { i: -1, video: null, texture: null, passages: 0 };
+  function projeter(i, image, film) {
+    const u = portes[i].userData.surface.material.uniforms;
+    u.image.value = image;
+    u.film.value = film;
+  }
+  function arreterFilm() {
+    if (!film.video) return;
+    film.video.pause();
+    film.video.removeAttribute('src');
+    film.video.load();
+    projeter(film.i, images[film.i], 0);
+    film.texture.dispose();
+    Object.assign(film, { i: -1, video: null, texture: null, passages: 0 });
+  }
+  function filmer(i) {
+    if (i === film.i) return;
+    arreterFilm();
+    film.i = i;
+    if (i < 0 || eco || navigator.connection?.saveData || !document.querySelector(`#${MONDES[i].id} [data-video]`)) return;
+    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: `./videos/${MONDES[i].id}.mp4` });
+    const texture = new THREE.VideoTexture(v);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    Object.assign(film, { video: v, texture });
+    v.addEventListener('playing', () => { if (film.video === v) projeter(i, texture, 1); }, { once: true });
+    v.addEventListener('ended', () => { if (film.video === v && ++film.passages < 3) v.play().catch(() => {}); });
+    v.play().catch(() => {});
+  }
 
   const portes = MONDES.map((m, i) => {
     const porte = creerPorte(m, images[i]);
@@ -88,7 +138,7 @@ export async function creerMonde(canvas) {
     const dy = mobile ? 0.215 : 0;
 
     Object.assign(cam, { x: -7, y: 7.5, z: Math.max(26, mobile ? 27.3 / ratio : 30 * (1.6 / ratio) ** 1.7), vx: mobile ? 6 : 5, vy: 3.4, vz: -8, dx: mobile ? 0 : 0.265, dy: mobile ? 0.2 : 0 });
-    Object.assign(teinte, { fond: PALE.fond, encre: PALE.encre, pres: cam.z + 8, brume: cam.z + 110 });
+    Object.assign(teinte, { fond: PALE.fond, encre: PALE.encre, lumiere: PALE.lumiere, pres: cam.z + 8, brume: cam.z + 110 });
 
     trajet?.kill();
     trajet = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
@@ -100,7 +150,7 @@ export async function creerMonde(canvas) {
       const t = i + 1;
       trajet
         .to(cam, { x: m.x + cote * d * 0.26, y: milieu + 0.7, z: m.z + d * 0.97, vx: m.x, vy: milieu, vz: m.z, dx, dy, duration: i ? 0.36 : 1.02 }, i ? t - 0.26 : 0.06)
-        .to(teinte, { fond: m.fond, encre: m.encre, pres: d + 5, brume: d + 45, duration: i ? 0.12 : 0.5, ease: 'none' }, i ? t - 0.34 : 0.4)
+        .to(teinte, { fond: m.fond, encre: m.encre, lumiere: 1, pres: d + 5, brume: d + 45, duration: i ? 0.12 : 0.5, ease: 'none' }, i ? t - 0.34 : 0.4)
         .to(cam, { x: m.x + cote * d * 0.12, z: m.z + d * 0.93, duration: 0.36, ease: 'none' }, t + 0.1)
         .to(cam, { x: m.x, y: 3.1, z: m.z - 1.6, vy: 3.1, vz: m.z - 12, dx: 0, dy: 0, duration: 0.26, ease: 'power2.in' }, t + 0.47);
     });
@@ -108,7 +158,7 @@ export async function creerMonde(canvas) {
     const rangs = Math.ceil(N / colonnes);
     const recul = Math.max((colonnes * 9) / ((mobile ? 0.92 : 0.4) * 2 * TAN * ratio), (rangs * 7.6) / ((mobile ? 0.27 : 0.78) * 2 * TAN));
     trajet
-      .to(teinte, { fond: PALE.fond, encre: PALE.encre, pres: 80, brume: 300, duration: 0.12, ease: 'none' }, N + 0.66)
+      .to(teinte, { fond: PALE.fond, encre: PALE.encre, lumiere: PALE.lumiere, pres: 80, brume: 300, duration: 0.12, ease: 'none' }, N + 0.66)
       .set(cam, { x: 0, y: 13, z: FIN_Z + recul + 14, vx: 0, vy: rangs * 3, vz: FIN_Z }, N + 0.74)
       .to(cam, { z: FIN_Z + recul, dx: mobile ? 0 : 0.26, dy: mobile ? 0.24 : 0, duration: 0.26, ease: 'power2.out' }, N + 0.74);
 
@@ -125,6 +175,7 @@ export async function creerMonde(canvas) {
   let finesse = 1;
   let avant = 0;
   let regle = false;
+  let eco = false;
   let durees = [];
   let sale = true;
   function resolution() {
@@ -147,6 +198,15 @@ export async function creerMonde(canvas) {
       avant = mediane;
       finesse *= 0.75;
       resolution();
+    } else if (mediane > 30 && !eco) {
+      // Déjà au plus bas : on coupe les ombres et l'onde plein écran, puis on prévient.
+      eco = true;
+      rendu.shadowMap.enabled = false;
+      scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+      sale = true;
+    } else if (mediane > 40) {
+      regle = true;
+      dispatchEvent(new Event('portail:lent'));
     } else avant = 0;
   }
 
@@ -183,7 +243,8 @@ export async function creerMonde(canvas) {
     if (Math.abs(etat.cible - etat.u) < 0.0002) etat.u = etat.cible;
     const balles = decors.some((d) => d.visible && d.userData.animer);
     // Les gouttes de l'accueil s'endorment après quinze secondes sans geste.
-    const vivant = balles || (etat.u < 0.42 && t - geste < 15);
+    const filme = !!film.video && !film.video.paused && film.video.readyState > 1;
+    const vivant = balles || filme || (etat.u < 0.42 && t - geste < 15);
     const s = [etat.u, etat.cible, etat.plonge, etat.entree, etat.px.toFixed(3), etat.py.toFixed(3), souris.x, souris.y].join();
     const bouge = s !== signature || sale || ondeActive || plaques.etat.sale;
     if (s !== signature) geste = t;
@@ -206,13 +267,25 @@ export async function creerMonde(canvas) {
     scene.fog.far = teinte.brume;
     scene.fog.near = teinte.pres;
 
+    ciel.intensity = 2.1 * teinte.lumiere;
+    soleil.intensity = 2.2 * teinte.lumiere;
+    if (nuit) {
+      nuit.visible = etat.u < 0.7 || etat.u > N + 0.7;
+      nuit.position.z = etat.u < 1 ? -62 : FIN_Z - 45;
+    }
+
     const calme = 1 - etat.plonge;
     camera.position.set(cam.x + etat.px * 0.5 * calme, Math.max(0.6, cam.y - etat.py * 0.3 * calme), cam.z);
     vise.set(cam.vx, cam.vy, cam.vz);
     if (etat.plonge) {
-      const p = portes[etat.porte].position;
-      camera.position.lerp({ x: p.x, y: 3.1, z: p.z + 0.4 }, etat.plonge);
-      vise.lerp({ x: p.x, y: 3.1, z: p.z - 6 }, etat.plonge);
+      // On s'arrête quand l'écran de la porte remplit exactement la fenêtre : la page
+      // de l'appli s'ouvre alors à la place de sa propre image.
+      const p = portes[etat.porte];
+      const { min, max } = p.userData.surface.geometry.boundingBox;
+      const [x, y] = [p.position.x + (min.x + max.x) / 2, (min.y + max.y) / 2];
+      const recul = Math.min((max.y - min.y) / (2 * TAN), (max.x - min.x) / (2 * TAN * camera.aspect)) * 0.97;
+      camera.position.lerp({ x, y, z: p.position.z + 0.1 + recul }, etat.plonge);
+      vise.lerp({ x, y, z: p.position.z }, etat.plonge);
     }
     camera.lookAt(vise);
     camera.setViewOffset(large(), innerHeight, -cam.dx * calme * large(), cam.dy * calme * innerHeight, large(), innerHeight);
@@ -228,7 +301,7 @@ export async function creerMonde(canvas) {
       const proche = camera.position.z - porte.position.z;
       const un = porte.userData.surface.material.uniforms;
       un.temps.value = t;
-      un.choc.value = i === active() || k > 0.5 ? gsap.utils.clamp(0, 1, 1 - proche / 5.5) : 0;
+      un.choc.value = !etat.plonge && (i === active() || k > 0.5) ? gsap.utils.clamp(0, 1, 1 - proche / 5.5) : 0;
       un.opacite.value = etat.plonge ? 1 : gsap.utils.clamp(0, 1, (proche - 0.4) / 2.6);
 
       const d = decors[i];
@@ -252,6 +325,8 @@ export async function creerMonde(canvas) {
 
     // Survol de l'aperçu
     const i = active();
+    if (!etat.plonge) filmer(Math.abs(etat.cible - etat.u) < 0.02 ? i : i === film.i ? i : -1);
+    else film.video?.pause();
     let touche = false;
     if (i >= 0 && !etat.plonge) {
       rayon.setFromCamera(souris, camera);
@@ -266,8 +341,8 @@ export async function creerMonde(canvas) {
     plaques.survoler(touche);
     rendu.render(scene, camera);
     plaques.afficher({
-      u: etat.u, t, px: etat.px, py: etat.py, leger: finesse < 0.8 && regle,
-      choc: Math.max(etat.plonge, ...chocs),
+      u: etat.u, t, px: etat.px, py: etat.py, reste: Math.max(0, 1 - etat.plonge * 2.5), leger: eco || (finesse < 0.8 && regle),
+      choc: Math.max(Math.sin(Math.min(1, etat.plonge * 1.25) * Math.PI) * 0.9, ...chocs),
       fond: couleurVerre.set(teinte.fond).convertLinearToSRGB(),
       encre: couleurTexte.set(teinte.encre).convertLinearToSRGB(),
     });
@@ -302,6 +377,7 @@ export async function creerMonde(canvas) {
     poser: (u) => { etat.cible = etat.u = u; },
     lire: () => etat.u,
     marquer: plaques.viser,
+    taille,
     demarrer() {
       gsap.ticker.add((t, ms) => image(t, Math.min(ms / 1000, 0.05), ms));
       gsap.to(etat, { entree: 1, duration: 1.5, ease: 'none' });
@@ -319,8 +395,15 @@ export async function creerMonde(canvas) {
       if (i < 0 || MONDES[i].id !== id) return fini();
       etat.porte = i;
       gsap.killTweensOf(etat);
-      gsap.to(etat, { plonge: 1, duration: 0.65, ease: 'power2.in', onComplete: fini });
+      document.documentElement.classList.add('plongee');
+      gsap.to(etat, { plonge: 1, duration: 0.95, ease: 'power2.inOut', onComplete: fini });
     },
-    revenir() { gsap.killTweensOf(etat); etat.plonge = 0; etat.entree = 1; },
+    // Retour arrière : on ressort de l'écran.
+    revenir() {
+      gsap.killTweensOf(etat);
+      etat.entree = 1;
+      document.documentElement.classList.remove('plongee');
+      gsap.to(etat, { plonge: 0, duration: 0.7, ease: 'power2.out' });
+    },
   };
 }

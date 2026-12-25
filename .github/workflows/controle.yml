@@ -1,0 +1,28 @@
+# Chaque lundi : tous les liens, images et vidéos du portail en ligne répondent-ils ?
+name: Contrôle
+
+on:
+  schedule:
+    - cron: '20 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  controler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # GitHub coupe les tâches programmées après 60 jours sans activité dans le dépôt :
+      # les réactiver remet ce compteur à zéro.
+      - name: Garder les tâches programmées actives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in pages.yml controle.yml; do gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$f/enable" || true; done
+      - run: node scripts/controle.mjs

@@ -9,10 +9,10 @@ export function creerPlaques(rendu) {
   const opaque = matchMedia('(prefers-reduced-transparency: reduce)').matches;
   const passage = verre.plaque({ biseau: 170, force: 150 });
   const gouttes = verre.plaque({ biseau: 46, force: 62, fusion: 70 });
-  const textes = [...document.querySelectorAll('.monde .app .texte, .monde .fin .texte')].map((el) => ({
+  const textes = [...document.querySelectorAll('.app .texte, .fin .texte')].map((el) => ({
     el, plaque: verre.plaque({ biseau: 30, force: 44, flou: 6, voile: opaque ? 0.94 : 0.6 }),
   }));
-  const nav = document.querySelector('nav');
+  const nav = document.querySelector('header nav');
   const barre = verre.plaque({ biseau: 20, force: 26, flou: 4, voile: opaque ? 0.94 : 0.55 });
   const bulle = verre.plaque({ biseau: 17, force: 20, voile: 0.3 });
   const loupe = verre.plaque({ biseau: 34, force: 38, loupe: 1.3, voile: 0.45 });
@@ -66,8 +66,8 @@ export function creerPlaques(rendu) {
     taille() { verre.taille(); if (lien) viser(lien.hash.slice(1), true); salir(); },
     preparer: verre.preparer,
     survoler(oui) { if (presence.get() !== +oui) presence.set(+oui); },
-    // u : avancée dans la page ; choc : 0 à 1 pendant la traversée d'une porte.
-    afficher({ u, t, choc, px, py, fond, encre, leger }) {
+    // reste : 1, puis 0 quand le visiteur entre dans l'écran. u : avancée dans la page ; choc : 0 à 1 pendant la traversée d'une porte.
+    afficher({ u, t, choc, px, py, fond, encre, leger, reste }) {
       etat.sale = false;
       const [w, h] = [document.documentElement.clientWidth, innerHeight];
       const etroit = w <= 800;
@@ -89,7 +89,7 @@ export function creerPlaques(rendu) {
       gouttes.poser(vif, goutte(0, 2.5, 0.9, 1.1), goutte(2.6, 1.9, 1.15, 0.8), goutte(4.4, 2.9, 0.8, 0.55));
 
       textes.forEach(({ el, plaque }) => {
-        const o = +(el.style.opacity || 0);
+        const o = +(el.style.opacity || 0) * reste;
         if (!o) return plaque.poser(0);
         plaque.teinter(fond);
         plaque.poser(o, milieu(el.getBoundingClientRect(), 34));
@@ -97,12 +97,12 @@ export function creerPlaques(rendu) {
 
       const n = nav.getBoundingClientRect();
       barre.teinter(fond);
-      barre.poser(1, milieu(n, 99));
+      barre.poser(reste, milieu(n, 99));
       bulle.teinter({ r: 1, g: 1, b: 1 });
       bulle.regler('voile', encre.r + encre.g > 1 ? 0.14 : 0.34); // le texte clair demande un fond plus sombre
       const demi = Math.max(8, (bul.d - bul.g) / 2) + 2;
       const haut = n.height / 2 + 3 - Math.min(5, Math.abs(demi * 2 - (lien?.offsetWidth ?? demi * 2)) * 0.05);
-      bulle.poser(Math.max(0, Math.min(1, bul.a)), [n.left + (bul.g + bul.d) / 2, n.top + n.height / 2, demi, haut, Math.min(demi, haut)]);
+      bulle.poser(Math.max(0, Math.min(1, bul.a)) * reste, [n.left + (bul.g + bul.d) / 2, n.top + n.height / 2, demi, haut, Math.min(demi, haut)]);
 
       const p = Math.max(0, sp.get());
       loupe.teinter({ r: 0.05, g: 0.03, b: 0.16 });

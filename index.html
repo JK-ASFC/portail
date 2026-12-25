@@ -11,6 +11,13 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jk-asfc.github.io/portail/">
   <meta property="og:image" content="https://jk-asfc.github.io/portail/partage.jpg">
+  <script>
+    // La façade change avec l'heure du visiteur ; posé ici pour éviter un éclair de couleur.
+    (() => {
+      const h = new Date().getHours();
+      document.documentElement.dataset.heure = h < 7 || h >= 21 ? 'nuit' : h >= 18 ? 'soir' : 'jour';
+    })();
+  </script>
   <link rel="icon" href="./icone.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -21,12 +28,7 @@
   <header>
     <a class="marque" href="#accueil" aria-label="JK-ASFC, retour à l'accueil">JK</a>
     <nav aria-label="Applis">
-      <a href="#netwiki"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm1.500 3.500v9h13v-9Z"/></svg><span>NetWiki</span></a>
-      <a href="#anigame"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M22.8 12.0L22.3 12.9L21.2 13.6L20.3 14.2L20.0 14.9L20.3 15.9L20.8 17.1L20.8 18.2L20.1 18.8L18.8 18.8L17.6 18.6L16.8 18.9L16.5 19.8L16.2 21.1L15.7 22.1L14.8 22.3L13.7 21.7L12.8 20.8L12.0 20.4L11.2 20.8L10.3 21.7L9.2 22.3L8.3 22.1L7.8 21.1L7.5 19.8L7.2 18.9L6.4 18.6L5.2 18.8L3.9 18.8L3.2 18.2L3.2 17.1L3.7 15.9L4.0 14.9L3.7 14.2L2.8 13.6L1.7 12.9L1.2 12.0L1.7 11.1L2.8 10.4L3.7 9.8L4.0 9.1L3.7 8.1L3.2 6.9L3.2 5.8L3.9 5.2L5.2 5.2L6.4 5.4L7.2 5.1L7.5 4.2L7.8 2.9L8.3 1.9L9.2 1.7L10.3 2.3L11.2 3.2L12.0 3.6L12.8 3.2L13.7 2.3L14.8 1.7L15.7 1.9L16.2 2.9L16.5 4.2L16.8 5.1L17.6 5.4L18.8 5.2L20.1 5.2L20.8 5.8L20.8 6.9L20.3 8.1L20.0 9.1L20.3 9.8L21.2 10.4L22.3 11.1ZM8.500 6h7a2.500 2.500 0 0 1 2.500 2.500v7a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 6 15.500v-7A2.500 2.500 0 0 1 8.500 6Z"/></svg><span>AniGame</span></a>
-      <a href="#leone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22V12a10 10 0 0 1 20 0v10h-3.500V12a6.500 6.500 0 0 0-13 0v10Z"/></svg><span>LEONE</span></a>
-      <a href="#burger-quiz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11a10 8 0 0 1 20 0ZM2 13h20v3H2ZM2 18h20a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4Z"/></svg><span>Burger Quiz</span></a>
-      <a href="#loup-garou"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22v-8C3 8 7 4 12 1c5 3 9 7 9 13v8h-3.500v-8c0-4-2-6.500-5.500-9-3.500 2.500-5.500 5-5.500 9v8Z"/></svg><span>Loup Garou</span></a>
-      <a href="#assistbin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.5 23 10.500h-3V22H4V10.500H1ZM7.500 11v7.500h9V11Z"/></svg><span>Assistbin</span></a>
+<!--menu-->
     </nav>
   </header>
 
@@ -36,139 +38,37 @@
         <h1>Six portes, six applis.</h1>
         <p class="phrase">Un wiki pour les réseaux, des jeux pour les colos, le site d'une résidence, un quiz, un loup-garou et les plans d'une maison. Tout s'ouvre dans le navigateur.</p>
         <p class="actions"><a class="bouton" href="#netwiki">Passer la première porte</a></p>
+        <nav class="acces" aria-label="Ouvrir une appli directement">
+          <p>Ou ouvrir directement</p>
+          <ul>
+<!--acces-->
+          </ul>
+        </nav>
+        <p class="reglages">
+          <button type="button" data-action="version">Version légère</button>
+          <button type="button" data-action="sons" aria-pressed="false">Sons coupés</button>
+          <button type="button" data-action="presentation">Défilement automatique</button>
+        </p>
+      </div>
+      <div class="vitrine" aria-hidden="true">
+<!--vitrine-->
       </div>
     </section>
 
-    <section class="app" id="netwiki" data-monde="netwiki">
-      <div class="panneau">
-        <a class="apercu" href="https://jk-asfc.github.io/netwiki/" tabindex="-1" aria-hidden="true"><img src="./apercus/netwiki.webp" width="1184" height="800" alt="" loading="lazy"></a>
-        <div class="texte">
-          <h2>NetWiki</h2>
-          <p class="phrase">Le wiki de l'architecte réseau. Installer, configurer et dépanner les services d'infrastructure, même sans Internet.</p>
-          <ul class="faits">
-            <li>Plus de 5 000 articles, en français et en anglais</li>
-            <li>Windows, macOS, Linux, Android et navigateur</li>
-            <li>Libre, sous licence MIT</li>
-          </ul>
-          <p class="actions">
-            <a class="bouton" data-entrer="netwiki" href="https://jk-asfc.github.io/netwiki/">Ouvrir NetWiki</a>
-            <a class="lien" href="https://jk-asfc.github.io/netwiki/app/">Essayer le wiki en ligne</a>
-            <a class="lien" href="https://github.com/JK-ASFC/netwiki">Voir le code<span class="cache"> de NetWiki</span></a>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="app" id="anigame" data-monde="anigame">
-      <div class="panneau">
-        <a class="apercu" href="https://jk-asfc.github.io/anigame/" tabindex="-1" aria-hidden="true"><img src="./apercus/anigame.webp" width="760" height="760" alt="" loading="lazy"></a>
-        <div class="texte">
-          <h2>AniGame</h2>
-          <p class="phrase">La banque de jeux des animateurs et animatrices de colo. Un groupe, un âge, un lieu : le bon jeu sort en quelques secondes.</p>
-          <ul class="faits">
-            <li>Plus de 600 jeux, chants et veillées</li>
-            <li>Fiches à imprimer ou à partager</li>
-            <li>S’installe et marche hors connexion</li>
-          </ul>
-          <p class="actions">
-            <a class="bouton" data-entrer="anigame" href="https://jk-asfc.github.io/anigame/">Ouvrir AniGame</a>
-            <a class="lien" href="https://github.com/JK-ASFC/anigame">Voir le code<span class="cache"> de AniGame</span></a>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="app" id="leone" data-monde="leone">
-      <div class="panneau">
-        <a class="apercu" href="https://jk-asfc.github.io/portfolio/" tabindex="-1" aria-hidden="true"><img src="./apercus/leone.webp" width="760" height="852" alt="" loading="lazy"></a>
-        <div class="texte">
-          <h2>LEONE</h2>
-          <p class="phrase">Le site d'une résidence et de ses habitants : les événements à venir, la salle de cinéma, la cuisine et les soirées jeux.</p>
-          <ul class="faits">
-            <li>Traduit en 20 langues</li>
-            <li>Séances de cinéma pilotées depuis le site</li>
-            <li>Plus de 900 recettes et une boîte à jeux</li>
-          </ul>
-          <p class="actions">
-            <a class="bouton" data-entrer="leone" href="https://jk-asfc.github.io/portfolio/">Ouvrir LEONE</a>
-            <a class="lien" href="https://github.com/JK-ASFC/portfolio">Voir le code<span class="cache"> de LEONE</span></a>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="app" id="burger-quiz" data-monde="burger-quiz">
-      <div class="panneau">
-        <a class="apercu" href="https://jk-asfc.github.io/burger-quiz/" tabindex="-1" aria-hidden="true"><img src="./apercus/burger-quiz.webp" width="1040" height="693" alt="" loading="lazy"></a>
-        <div class="texte">
-          <h2>Burger Quiz</h2>
-          <p class="phrase">Un quiz à animer entre amis, inspiré de l'émission. La partie se lance sur un ordinateur relié à la télé, et chacun buzze avec son téléphone.</p>
-          <ul class="faits">
-            <li>Des Nuggets au Burger de la mort, questions fournies</li>
-            <li>De 2 à 6 équipes aux noms de sauces</li>
-            <li>Le meneur pilote la partie depuis son téléphone</li>
-          </ul>
-          <p class="actions">
-            <a class="bouton" data-entrer="burger-quiz" href="https://jk-asfc.github.io/burger-quiz/">Ouvrir Burger Quiz</a>
-            <a class="lien" href="https://github.com/JK-ASFC/burger-quiz">Voir le code<span class="cache"> de Burger Quiz</span></a>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="app" id="loup-garou" data-monde="loup-garou">
-      <div class="panneau">
-        <a class="apercu" href="https://jk-asfc.github.io/loup-garou/" tabindex="-1" aria-hidden="true"><img src="./apercus/loup-garou.webp" width="600" height="778" alt="" loading="lazy"></a>
-        <div class="texte">
-          <h2>Loup Garou</h2>
-          <p class="phrase">La partie se joue autour de la table, un téléphone par joueur. L'appli distribue les cartes, raconte la nuit et compte les votes.</p>
-          <ul class="faits">
-            <li>13 rôles, avec ou sans narrateur</li>
-            <li>6 langues</li>
-            <li>Rôles chiffrés de bout en bout</li>
-          </ul>
-          <p class="actions">
-            <a class="bouton" data-entrer="loup-garou" href="https://jk-asfc.github.io/loup-garou/">Ouvrir Loup Garou</a>
-            <a class="lien" href="https://github.com/JK-ASFC/loup-garou">Voir le code<span class="cache"> de Loup Garou</span></a>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <section class="app" id="assistbin" data-monde="assistbin">
-      <div class="panneau">
-        <a class="apercu" href="https://jk-asfc.github.io/Assistbin/" tabindex="-1" aria-hidden="true"><img src="./apercus/assistbin.webp" width="1040" height="663" alt="" loading="lazy"></a>
-        <div class="texte">
-          <h2>Assistbin</h2>
-          <p class="phrase">Les plans techniques d'une maison. On dessine les pièces une fois, et l'appli propose où placer chaque équipement.</p>
-          <ul class="faits">
-            <li>Caméras, alarme, prises, enceintes et baie réseau</li>
-            <li>Longueurs de câble et budget calculés</li>
-            <li>Le projet reste dans le navigateur</li>
-          </ul>
-          <p class="actions">
-            <a class="bouton" data-entrer="assistbin" href="https://jk-asfc.github.io/Assistbin/">Ouvrir Assistbin</a>
-            <a class="lien" href="https://github.com/JK-ASFC/Assistbin">Voir le code<span class="cache"> d’Assistbin</span></a>
-          </p>
-        </div>
-      </div>
-    </section>
+<!--portes-->
 
     <section class="fin" id="fin">
       <div class="texte">
         <h2>Le code est ouvert.</h2>
         <ul class="liste">
-          <li><a data-entrer="netwiki" href="https://jk-asfc.github.io/netwiki/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm1.500 3.500v9h13v-9Z"/></svg>NetWiki</a><a class="lien" href="https://github.com/JK-ASFC/netwiki">Code<span class="cache"> de NetWiki</span></a></li>
-          <li><a data-entrer="anigame" href="https://jk-asfc.github.io/anigame/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M22.8 12.0L22.3 12.9L21.2 13.6L20.3 14.2L20.0 14.9L20.3 15.9L20.8 17.1L20.8 18.2L20.1 18.8L18.8 18.8L17.6 18.6L16.8 18.9L16.5 19.8L16.2 21.1L15.7 22.1L14.8 22.3L13.7 21.7L12.8 20.8L12.0 20.4L11.2 20.8L10.3 21.7L9.2 22.3L8.3 22.1L7.8 21.1L7.5 19.8L7.2 18.9L6.4 18.6L5.2 18.8L3.9 18.8L3.2 18.2L3.2 17.1L3.7 15.9L4.0 14.9L3.7 14.2L2.8 13.6L1.7 12.9L1.2 12.0L1.7 11.1L2.8 10.4L3.7 9.8L4.0 9.1L3.7 8.1L3.2 6.9L3.2 5.8L3.9 5.2L5.2 5.2L6.4 5.4L7.2 5.1L7.5 4.2L7.8 2.9L8.3 1.9L9.2 1.7L10.3 2.3L11.2 3.2L12.0 3.6L12.8 3.2L13.7 2.3L14.8 1.7L15.7 1.9L16.2 2.9L16.5 4.2L16.8 5.1L17.6 5.4L18.8 5.2L20.1 5.2L20.8 5.8L20.8 6.9L20.3 8.1L20.0 9.1L20.3 9.8L21.2 10.4L22.3 11.1ZM8.500 6h7a2.500 2.500 0 0 1 2.500 2.500v7a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 6 15.500v-7A2.500 2.500 0 0 1 8.500 6Z"/></svg>AniGame</a><a class="lien" href="https://github.com/JK-ASFC/anigame">Code<span class="cache"> de AniGame</span></a></li>
-          <li><a data-entrer="leone" href="https://jk-asfc.github.io/portfolio/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22V12a10 10 0 0 1 20 0v10h-3.500V12a6.500 6.500 0 0 0-13 0v10Z"/></svg>LEONE</a><a class="lien" href="https://github.com/JK-ASFC/portfolio">Code<span class="cache"> de LEONE</span></a></li>
-          <li><a data-entrer="burger-quiz" href="https://jk-asfc.github.io/burger-quiz/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11a10 8 0 0 1 20 0ZM2 13h20v3H2ZM2 18h20a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4Z"/></svg>Burger Quiz</a><a class="lien" href="https://github.com/JK-ASFC/burger-quiz">Code<span class="cache"> de Burger Quiz</span></a></li>
-          <li><a data-entrer="loup-garou" href="https://jk-asfc.github.io/loup-garou/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22v-8C3 8 7 4 12 1c5 3 9 7 9 13v8h-3.500v-8c0-4-2-6.500-5.500-9-3.500 2.500-5.500 5-5.500 9v8Z"/></svg>Loup Garou</a><a class="lien" href="https://github.com/JK-ASFC/loup-garou">Code<span class="cache"> de Loup Garou</span></a></li>
-          <li><a data-entrer="assistbin" href="https://jk-asfc.github.io/Assistbin/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 1.5 23 10.500h-3V22H4V10.500H1ZM7.500 11v7.500h9V11Z"/></svg>Assistbin</a><a class="lien" href="https://github.com/JK-ASFC/Assistbin">Code<span class="cache"> d’Assistbin</span></a></li>
+<!--liste-->
         </ul>
         <p class="actions"><a class="bouton" href="https://github.com/JK-ASFC">Profil GitHub</a></p>
       </div>
     </section>
   </main>
+
+<!--fiches-->
 
   <script type="module" src="/src/main.js"></script>
 </body>

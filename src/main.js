@@ -1,10 +1,13 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { choix, preparerCommandes } from './commandes.js';
+import { creerDefile } from './defile.js';
+import { sons } from './sons.js';
 
 const html = document.documentElement;
 const $$ = (s) => [...document.querySelectorAll(s)];
 const sections = $$('main > section');
-const liens = $$('nav a');
+const liens = $$('header nav a');
 const FIN = sections.length - 1;
 
 function marquer(id) {
@@ -17,10 +20,13 @@ function webgl() {
 
 async function lancer3D() {
   const [{ creerMonde }, { creerLettres }] = await Promise.all([import('./monde.js'), import('./lettres.js')]);
-  // La classe vient d'abord : la 3D mesure les textes et le menu dans leur mise en page finale.
-  const ancre = sections.find((s) => `#${s.id}` === location.hash);
-  html.classList.add('monde');
+  // La page simple reste affichée et utilisable pendant que la 3D se prépare.
   const monde = await creerMonde(document.getElementById('scene'));
+  // On rouvre à la section que le visiteur lisait : les deux mises en page n'ont pas la même hauteur.
+  const lue = sections.findLast((s) => s.getBoundingClientRect().top < innerHeight * 0.4);
+  const ancre = scrollY > 40 ? lue : sections.find((s) => `#${s.id}` === location.hash);
+  html.classList.add('monde');
+  monde.taille();
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 
@@ -65,7 +71,7 @@ async function lancer3D() {
       if (i) el.style.transform = `translateY(${k < 0.2 ? (1 - o) * 28 : 0}px)`;
     });
     const i = Math.min(FIN, Math.floor(u + 0.2));
-    if (i !== courante) { courante = i; marquer(sections[i].id); monde.marquer(sections[i].id); }
+    if (i !== courante) { courante = i; marquer(sections[i].id); monde.marquer(sections[i].id); sons.porte(sections[i].id); }
   });
 
   const viser = (id, doux = true) => {
@@ -79,6 +85,7 @@ async function lancer3D() {
   const entrer = (id, url) => {
     if (depart) return;
     depart = true;
+    sons.passage();
     monde.plonger(id, () => { location.href = url; });
   };
 
@@ -105,14 +112,44 @@ async function lancer3D() {
   // Retour arrière depuis une appli : la page peut être restaurée telle quelle.
   addEventListener('pageshow', (e) => { if (e.persisted) { depart = false; monde.revenir(); } });
 
+  // Sur téléphone, un balayage de côté passe d'une porte à l'autre.
+  let doigt = null;
+  addEventListener('touchstart', (e) => { doigt = e.touches.length === 1 && !e.target.closest('dialog') ? e.touches[0] : null; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (!doigt) return;
+    const dx = e.changedTouches[0].clientX - doigt.clientX;
+    const dy = e.changedTouches[0].clientY - doigt.clientY;
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    viser(sections[Math.max(0, Math.min(FIN, courante + (dx < 0 ? 1 : -1)))].id);
+  }, { passive: true });
+
+  // Saut sans traverser toutes les portes à reculons.
+  const couverture = document.createElement('div');
+  couverture.className = 'couverture';
+  document.body.append(couverture);
+  const couper = (faire) => gsap.timeline()
+    .to(couverture, { opacity: 1, duration: 0.4 })
+    .call(() => { faire(); monde.poser(position(scrollY)); })
+    .to(couverture, { opacity: 0, duration: 0.6 }, '+=0.2');
+  const lancerDefile = creerDefile({ sections, arret, lire: monde.lire, couper });
+  $$('[data-action="presentation"]').forEach((b) => b.addEventListener('click', lancerDefile));
+  $$('[data-action="sons"]').forEach((b) => b.addEventListener('click', () => {
+    const oui = sons.basculer();
+    b.setAttribute('aria-pressed', oui);
+    b.textContent = oui ? 'Sons activés' : 'Sons coupés';
+  }));
+
   if (ancre) viser(ancre.id, false);
   ScrollTrigger.refresh();
   monde.poser(position(scrollY));
   monde.demarrer();
 }
 
+// Le choix du visiteur passe avant le réglage du système.
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-if (!calme && webgl()) {
+const en3D = webgl() && (choix.lire() ?? (calme ? 'legere' : '3d')) === '3d';
+preparerCommandes(en3D);
+if (en3D) {
   lancer3D().catch((err) => {
     console.error('Version 3D indisponible, affichage simple.', err);
     html.classList.remove('monde');
