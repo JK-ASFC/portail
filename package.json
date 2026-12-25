@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "releve": "node scripts/releve.mjs",
+    "captures": "node scripts/captures.mjs",
+    "controle": "node scripts/controle.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^5.3.1",
